@@ -16,13 +16,53 @@ export const API_ROUTES = {
     runId
       ? `/api/skills/${encodeURIComponent(id)}/ui?runId=${encodeURIComponent(runId)}`
       : `/api/skills/${encodeURIComponent(id)}/ui`,
+  evolveSkill: (id: string) => `/api/skills/${encodeURIComponent(id)}/evolve`,
+  runSkill: (id: string) => `/api/skills/${encodeURIComponent(id)}/run`,
+  deleteSkill: (id: string) => `/api/skills/${encodeURIComponent(id)}`,
   securityAudit: "/api/security-audit",
   nightShiftTrigger: "/api/nightshift/trigger",
   approvals: "/api/approvals",
+  proposeApproval: "/api/approvals/propose",
   approveProposal: (id: string) => `/api/approvals/${encodeURIComponent(id)}/approve`,
   rejectProposal: (id: string) => `/api/approvals/${encodeURIComponent(id)}/reject`,
+  checkpoints: "/api/checkpoints",
+  restoreCheckpoint: (id: string) => `/api/checkpoints/${encodeURIComponent(id)}/restore`,
   ws: "/ws",
 } as const;
+
+export const EvolveSkillRequestSchema = z.object({
+  instruction: z.string().min(3).max(2000),
+});
+export type EvolveSkillRequest = z.infer<typeof EvolveSkillRequestSchema>;
+
+export const RunSkillRequestSchema = z.object({
+  input: z.record(z.string(), z.unknown()).default({}),
+});
+export type RunSkillRequest = z.infer<typeof RunSkillRequestSchema>;
+
+export const ProposeApprovalRequestSchema = z.object({
+  title: z.string().min(3).max(160),
+  rationale: z.string().min(5).max(1000),
+  skillId: z.string().min(1),
+  service: ConnectorServiceSchema,
+  action: z.string().min(1),
+  payload: z.record(z.string(), z.unknown()),
+});
+export type ProposeApprovalRequest = z.infer<typeof ProposeApprovalRequestSchema>;
+
+export const CheckpointRecordSchema = z.object({
+  id: z.string(),
+  comment: z.string(),
+  createdAt: z.string(),
+  source: z.enum(["sprite-env", "local-snapshot"]),
+});
+export type CheckpointRecord = z.infer<typeof CheckpointRecordSchema>;
+
+export const CheckpointsResponseSchema = z.object({
+  nativeSpriteCheckpoints: z.boolean(),
+  checkpoints: z.array(CheckpointRecordSchema),
+});
+export type CheckpointsResponse = z.infer<typeof CheckpointsResponseSchema>;
 
 export const PromptRequestSchema = z.object({
   prompt: z.string().min(1).max(2000),

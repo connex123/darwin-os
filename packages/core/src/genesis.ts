@@ -7,9 +7,11 @@ import {
   type SkillManifest,
 } from "@darwin/shared";
 import type { EventBus } from "./bus";
+import { createCheckpoint } from "./checkpoints";
 import type { DarwinDB } from "./db";
 import {
   buildCoreSkillPrompt,
+  buildEvolvePrompt,
   buildHealPrompt,
   buildUiPrompt,
   parseXmlFiles,
@@ -32,6 +34,11 @@ export interface GenesisOptions {
   workspaceDir: string;
   availableConnectors: ConnectorService[];
   frontierFn?: (opts: llm.FrontierCallOptions) => Promise<llm.LlmResult>;
+}
+
+export interface EvolveSkillOptions extends Omit<GenesisOptions, "prompt"> {
+  skillId: string;
+  instruction: string;
 }
 
 export interface GenesisResult {
@@ -73,12 +80,19 @@ function recordFrontierAudit(
   });
 }
 
+function bumpMinorVersion(version: string): string {
+  const parts = version.split(".").map((n) => Number.parseInt(n, 10));
+  const major = Number.isFinite(parts[0]) ? (parts[0] ?? 1) : 1;
+  const minor = Number.isFinite(parts[1]) ? (parts[1] ?? 0) : 0;
+  return `${major}.${minor + 1}.0`;
+}
+
 function snapshotExistingSkill(
   skillDir: string,
   snapshotsRoot: string,
   skillId: string,
-): void {
-  if (!fs.existsSync(skillDir)) return;
+): string | null {
+  if (!fs.existsSync(skillDir)) return null;
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   const dest = path.join(snapshotsRoot, skillId, stamp);
   fs.mkdirSync(dest, { recursive: true });
@@ -88,68 +102,39 @@ function snapshotExistingSkill(
       fs.copyFileSync(srcPath, path.join(dest, name));
     }
   }
+  return dest;
 }
 
-async function trySpriteCheckpoint(skillId: string): Promise<void> {
-  if (!fs.existsSync("/.sprite/bin/sprite-env")) return;
-  try {
-    const proc = Bun.spawn(
-      [
-        "/.sprite/bin/sprite-env",
-        "checkpoints",
-        "create",
-        "--comment",
-        `darwin-skill-${skillId}`,
-      ],
-      { stdout: "ignore", stderr: "ignore" },
-    );
-    await proc.exited;
-  } catch {
-    // Checkpoint is strictly best-effort
+function restoreSkillSnapshot(snapshotDir: string, skillDir: string): void {
+  if (!fs.existsSync(snapshotDir)) return;
+  fs.mkdirSync(skillDir, { recursive: true });
+  for (const name of fs.readdirSync(snapshotDir)) {
+    const srcPath = path.join(snapshotDir, name);
+    if (fs.statSync(srcPath).isFile()) {
+      fs.copyFileSync(srcPath, path.join(skillDir, name));
+    }
   }
 }
 
-export async function synthesizeSkill(
-  opts: GenesisOptions,
-): Promise<GenesisResult> {
-  const callFrontier = opts.frontierFn ?? llm.callFrontier;
-  const skillsDir = path.join(opts.workspaceDir, "skills");
-  const snapshotsDir = path.join(opts.workspaceDir, "snapshots");
-  const baseSkillTsConfigPath = path.join(
-    opts.workspaceDir,
-    "tsconfig.skill.json",
-  );
-  fs.mkdirSync(skillsDir, { recursive: true });
-  fs.mkdirSync(snapshotsDir, { recursive: true });
-
-  let pendingSkillId = `skill-${opts.runId.slice(-6)}`;
-
-  opts.bus.emit({
-    type: "GENESIS_STAGE",
-    runId: opts.runId,
-    skillId: pendingSkillId,
-    stage: "PLAN",
-    attempt: 1,
-    message: "Designing self-contained skill manifest, TypeScript implementation, and tests",
-    timestamp: new Date().toISOString(),
-  });
-
-  const corePrompt = buildCoreSkillPrompt(opts.prompt, opts.availableConnectors);
-  let llmRes = await callFrontier({
-    prompt: corePrompt,
-    system: "You are a senior TypeScript systems engineer generating strict, safe, zero-dependency skills.",
-  });
-  recordFrontierAudit(
-    opts.db,
-    opts.bus,
-    opts.runId,
-    "messages.genesis_core",
-    llmRes.latencyMs,
-    `Synthesized skill files (${llmRes.modelUsed})`,
-  );
-
-  let files = parseXmlFiles(llmRes.text);
+async function verifyRegisterAndRun(params: {
+  initialFiles: Record<string, string>;
+  initialSkillId: string;
+  instructionPrompt: string;
+  opts: GenesisOptions;
+  callFrontier: (opts: llm.FrontierCallOptions) => Promise<llm.LlmResult>;
+  skillsDir: string;
+  snapshotsDir: string;
+  baseSkillTsConfigPath: string;
+  forcedSkillId?: string;
+  previousManifest?: SkillManifest;
+  existingUiHtml?: string;
+}): Promise<GenesisResult> {
+  const { opts, callFrontier, skillsDir, snapshotsDir, baseSkillTsConfigPath } =
+    params;
+  let files = params.initialFiles;
+  let pendingSkillId = params.forcedSkillId ?? params.initialSkillId;
   let manifest: SkillManifest | null = null;
+  let snapshotDir: string | null = null;
   let verified = false;
   let lastError = "Failed to generate valid skill files.";
 
@@ -164,13 +149,32 @@ export async function synthesizeSkill(
       );
     }
 
-    // Normalize accidental vitest imports to native bun:test
     const testTs = rawTestTs.replace(
       /from\s+["']vitest["']/g,
       'from "bun:test"',
     );
 
-    const parsedManifest = SkillManifestSchema.parse(JSON.parse(rawManifest));
+    const rawParsedManifest = JSON.parse(rawManifest) as Record<string, unknown>;
+    if (params.forcedSkillId) {
+      rawParsedManifest.id = params.forcedSkillId;
+    }
+    if (params.previousManifest) {
+      if (
+        typeof rawParsedManifest.createdAt !== "string" ||
+        !rawParsedManifest.createdAt.trim()
+      ) {
+        rawParsedManifest.createdAt = params.previousManifest.createdAt;
+      }
+      if (
+        typeof rawParsedManifest.version !== "string" ||
+        rawParsedManifest.version === params.previousManifest.version
+      ) {
+        rawParsedManifest.version = bumpMinorVersion(
+          params.previousManifest.version,
+        );
+      }
+    }
+    const parsedManifest = SkillManifestSchema.parse(rawParsedManifest);
     pendingSkillId = parsedManifest.id;
 
     opts.bus.emit({
@@ -179,19 +183,21 @@ export async function synthesizeSkill(
       skillId: pendingSkillId,
       stage: "CODE",
       attempt,
-      message: `Generated ${parsedManifest.name} (${pendingSkillId})`,
+      message: `Generated ${parsedManifest.name} v${parsedManifest.version} (${pendingSkillId})`,
       codePreview: indexTs.slice(0, 600),
       timestamp: new Date().toISOString(),
     });
 
     const safety = staticSafetyCheck(indexTs);
     if (!safety.safe) {
-      throw new Error(`Sandbox static safety check failed: ${safety.violations.join("; ")}`);
+      throw new Error(
+        `Sandbox static safety check failed: ${safety.violations.join("; ")}`,
+      );
     }
 
     const skillDir = path.join(skillsDir, pendingSkillId);
     if (attempt === 1) {
-      snapshotExistingSkill(skillDir, snapshotsDir, pendingSkillId);
+      snapshotDir = snapshotExistingSkill(skillDir, snapshotsDir, pendingSkillId);
     }
     fs.mkdirSync(skillDir, { recursive: true });
     fs.writeFileSync(
@@ -246,6 +252,7 @@ export async function synthesizeSkill(
       break;
     } catch (err) {
       lastError = err instanceof Error ? err.message : String(err);
+      console.error("[darwin:genesis] attempt", attempt, "failed:", lastError);
       if (attempt >= 3) {
         opts.bus.emit({
           type: "GENESIS_STAGE",
@@ -270,8 +277,10 @@ export async function synthesizeSkill(
       });
 
       const healRes = await callFrontier({
-        prompt: buildHealPrompt(opts.prompt, files, lastError),
-        system: "Fix the TypeScript or test failures and return corrected XML <file> blocks.",
+        prompt: buildHealPrompt(params.instructionPrompt, files, lastError),
+        maxTokens: 8192,
+        system:
+          "Fix the TypeScript or test failures and return corrected XML <file> blocks.",
       });
       recordFrontierAudit(
         opts.db,
@@ -287,6 +296,9 @@ export async function synthesizeSkill(
   }
 
   if (!verified || !manifest) {
+    if (snapshotDir && params.forcedSkillId) {
+      restoreSkillSnapshot(snapshotDir, path.join(skillsDir, params.forcedSkillId));
+    }
     return {
       success: false,
       skillId: pendingSkillId,
@@ -349,7 +361,8 @@ export async function synthesizeSkill(
       action: "upsertSkill",
       status: "ERROR",
       latencyMs: Date.now() - pineStart,
-      payloadSummary: err instanceof Error ? err.message.slice(0, 160) : String(err),
+      payloadSummary:
+        err instanceof Error ? err.message.slice(0, 160) : String(err),
       createdAt: now,
     });
   }
@@ -360,7 +373,7 @@ export async function synthesizeSkill(
     skillId: manifest.id,
     stage: "REGISTER",
     attempt: 1,
-    message: `Registered verified skill "${manifest.name}" to SQLite & Pinecone`,
+    message: `Registered verified skill "${manifest.name}" v${manifest.version} to SQLite & Pinecone`,
     timestamp: new Date().toISOString(),
   });
 
@@ -373,9 +386,16 @@ export async function synthesizeSkill(
     timestamp: new Date().toISOString(),
   });
 
-  void trySpriteCheckpoint(manifest.id);
+  // Best-effort checkpoint in non-blocking background on newly registered skills
+  if (!params.forcedSkillId) {
+    void createCheckpoint(
+      `skill-${manifest.id}-v${manifest.version}`,
+      opts.workspaceDir,
+      opts.bus,
+    ).catch(() => {});
+  }
 
-  // Execute live against real/mock connectors (with 1 runtime self-heal pass if needed)
+  // Execute live against real/mock connectors (with 1 runtime self-heal pass)
   let execution = await executeSkill(
     skillDir,
     {},
@@ -399,11 +419,13 @@ export async function synthesizeSkill(
 
     const healRes = await callFrontier({
       prompt: buildHealPrompt(
-        opts.prompt,
+        params.instructionPrompt,
         files,
         `Runtime error during live connector execution: ${execution.error}`,
       ),
-      system: "Fix the runtime bug while keeping strict types and unit tests passing.",
+      maxTokens: 8192,
+      system:
+        "Fix the runtime bug while keeping strict types and unit tests passing.",
     });
     recordFrontierAudit(
       opts.db,
@@ -453,13 +475,21 @@ export async function synthesizeSkill(
       skillId: manifest.id,
       stage: "UI",
       attempt: 1,
-      message: "Synthesizing schema-matched dark-mode interactive micro-app (ui.html)",
+      message:
+        "Synthesizing Hark-grade dark-mode interactive micro-app (ui.html)",
       timestamp: new Date().toISOString(),
     });
 
     const uiRes = await callFrontier({
-      prompt: buildUiPrompt(manifest, execution.data),
-      system: "Generate clean, defensive Tailwind dark-mode HTML micro-apps reading window.DARWIN_DATA.",
+      prompt: buildUiPrompt(
+        manifest,
+        execution.data,
+        params.previousManifest ? params.instructionPrompt : undefined,
+        params.existingUiHtml,
+      ),
+      maxTokens: 6000,
+      system:
+        "Generate clean, defensive Tailwind dark-mode HTML micro-apps reading window.DARWIN_DATA.",
     });
     recordFrontierAudit(
       opts.db,
@@ -494,4 +524,150 @@ export async function synthesizeSkill(
     uiUrl,
     error: execution.error,
   };
+}
+
+export async function synthesizeSkill(
+  opts: GenesisOptions,
+): Promise<GenesisResult> {
+  const callFrontier = opts.frontierFn ?? llm.callFrontier;
+  const skillsDir = path.join(opts.workspaceDir, "skills");
+  const snapshotsDir = path.join(opts.workspaceDir, "snapshots");
+  const baseSkillTsConfigPath = path.join(
+    opts.workspaceDir,
+    "tsconfig.skill.json",
+  );
+  fs.mkdirSync(skillsDir, { recursive: true });
+  fs.mkdirSync(snapshotsDir, { recursive: true });
+
+  const pendingSkillId = `skill-${opts.runId.slice(-6)}`;
+
+  opts.bus.emit({
+    type: "GENESIS_STAGE",
+    runId: opts.runId,
+    skillId: pendingSkillId,
+    stage: "PLAN",
+    attempt: 1,
+    message:
+      "Designing self-contained skill manifest, TypeScript implementation, and tests",
+    timestamp: new Date().toISOString(),
+  });
+
+  const corePrompt = buildCoreSkillPrompt(opts.prompt, opts.availableConnectors);
+  const llmRes = await callFrontier({
+    prompt: corePrompt,
+    maxTokens: 8192,
+    system:
+      "You are a senior TypeScript systems engineer generating strict, safe, zero-dependency skills.",
+  });
+  recordFrontierAudit(
+    opts.db,
+    opts.bus,
+    opts.runId,
+    "messages.genesis_core",
+    llmRes.latencyMs,
+    `Synthesized skill files (${llmRes.modelUsed})`,
+  );
+
+  return verifyRegisterAndRun({
+    initialFiles: parseXmlFiles(llmRes.text),
+    initialSkillId: pendingSkillId,
+    instructionPrompt: opts.prompt,
+    opts,
+    callFrontier,
+    skillsDir,
+    snapshotsDir,
+    baseSkillTsConfigPath,
+  });
+}
+
+export async function evolveSkill(
+  opts: EvolveSkillOptions,
+): Promise<GenesisResult> {
+  const callFrontier = opts.frontierFn ?? llm.callFrontier;
+  const skillsDir = path.join(opts.workspaceDir, "skills");
+  const snapshotsDir = path.join(opts.workspaceDir, "snapshots");
+  const baseSkillTsConfigPath = path.join(
+    opts.workspaceDir,
+    "tsconfig.skill.json",
+  );
+
+  const skillDir = path.join(skillsDir, opts.skillId);
+  const manifest = opts.db.getSkill(opts.skillId);
+  if (!manifest || !fs.existsSync(skillDir)) {
+    return {
+      success: false,
+      skillId: opts.skillId,
+      manifest: null,
+      execution: null,
+      uiUrl: null,
+      error: `Skill "${opts.skillId}" not found.`,
+    };
+  }
+
+  const existingFiles: Record<string, string> = {
+    "manifest.json": fs.existsSync(path.join(skillDir, "manifest.json"))
+      ? fs.readFileSync(path.join(skillDir, "manifest.json"), "utf8")
+      : JSON.stringify(manifest, null, 2),
+    "index.ts": fs.existsSync(path.join(skillDir, "index.ts"))
+      ? fs.readFileSync(path.join(skillDir, "index.ts"), "utf8")
+      : "",
+    "index.test.ts": fs.existsSync(path.join(skillDir, "index.test.ts"))
+      ? fs.readFileSync(path.join(skillDir, "index.test.ts"), "utf8")
+      : "",
+  };
+  const uiHtmlPath = path.join(skillDir, "ui.html");
+  const existingUiHtml = fs.existsSync(uiHtmlPath)
+    ? fs.readFileSync(uiHtmlPath, "utf8")
+    : undefined;
+
+  opts.bus.emit({
+    type: "GENESIS_STAGE",
+    runId: opts.runId,
+    skillId: opts.skillId,
+    stage: "PLAN",
+    attempt: 1,
+    message: `Creating pre-evolution checkpoint & planning upgrade: ${opts.instruction.slice(0, 120)}`,
+    timestamp: new Date().toISOString(),
+  });
+
+  await createCheckpoint(
+    `pre-evolve-${opts.skillId}-v${manifest.version}`,
+    opts.workspaceDir,
+    opts.bus,
+  );
+
+  const evolvePrompt = buildEvolvePrompt(
+    existingFiles,
+    manifest,
+    opts.instruction,
+  );
+  const llmRes = await callFrontier({
+    prompt: evolvePrompt,
+    maxTokens: 8192,
+    system:
+      "You are upgrading an existing verified Darwin TypeScript skill safely.",
+  });
+  recordFrontierAudit(
+    opts.db,
+    opts.bus,
+    opts.runId,
+    "messages.evolve_core",
+    llmRes.latencyMs,
+    `Evolved ${opts.skillId} (${llmRes.modelUsed})`,
+  );
+
+  const parsedEvolveFiles = parseXmlFiles(llmRes.text);
+  return verifyRegisterAndRun({
+    initialFiles: { ...existingFiles, ...parsedEvolveFiles },
+    initialSkillId: opts.skillId,
+    instructionPrompt: opts.instruction,
+    opts: { ...opts, prompt: opts.instruction },
+    callFrontier,
+    skillsDir,
+    snapshotsDir,
+    baseSkillTsConfigPath,
+    forcedSkillId: opts.skillId,
+    previousManifest: manifest,
+    existingUiHtml,
+  });
 }

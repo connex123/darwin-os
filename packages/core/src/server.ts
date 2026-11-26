@@ -3,19 +3,37 @@ import path from "node:path";
 import {
   createProxyServer,
   getActiveConnectorProviders,
+  pinecone,
   type ConnectorProxyServer,
   type llm,
 } from "@darwin/connectors";
 import {
+  API_ROUTES,
   BootstrapResponseSchema,
+  EvolveSkillRequestSchema,
   PromptRequestSchema,
+  ProposeApprovalRequestSchema,
+  RunSkillRequestSchema,
   SkillSourceResponseSchema,
   type ConnectorService,
+  type SkillExecutionResult,
 } from "@darwin/shared";
 import { EventBus } from "./bus";
+import {
+  createCheckpoint,
+  listCheckpoints,
+  restoreCheckpoint,
+} from "./checkpoints";
 import { DarwinDB } from "./db";
-import { approveProposal, rejectProposal, runNightShift } from "./nightshift";
+import { evolveSkill } from "./genesis";
+import {
+  approveProposal,
+  proposeCustomApproval,
+  rejectProposal,
+  runNightShift,
+} from "./nightshift";
 import { handlePrompt } from "./router";
+import { executeSkill } from "./sandbox";
 import { runSecurityAudit } from "./security-audit";
 
 export interface DarwinServerOptions {
@@ -100,6 +118,30 @@ export function createDarwinServer(
 
   const httpPort = options.port ?? Number(process.env.PORT ?? 8080);
 
+  let cachedPineconeCount: { count: number; fetchedAt: number } | null = null;
+
+  async function resolveActiveConnectors(): Promise<ConnectorService[]> {
+    try {
+      return await getActiveConnectorProviders();
+    } catch {
+      return ["github", "box", "pinecone", "ollama", "anthropic"];
+    }
+  }
+
+  async function getPineconeVectorsWithCache(fallbackCount: number): Promise<number> {
+    const now = Date.now();
+    if (cachedPineconeCount && now - cachedPineconeCount.fetchedAt < 15_000) {
+      return Math.max(fallbackCount, cachedPineconeCount.count);
+    }
+    try {
+      const stats = await pinecone.describeIndexStats();
+      cachedPineconeCount = { count: stats.totalVectorCount, fetchedAt: now };
+      return Math.max(fallbackCount, stats.totalVectorCount);
+    } catch {
+      return fallbackCount;
+    }
+  }
+
   const server = Bun.serve({
     hostname: "0.0.0.0",
     port: httpPort,
@@ -124,12 +166,9 @@ export function createDarwinServer(
       }
 
       if (req.method === "GET" && url.pathname === "/api/bootstrap") {
-        let activeConnectors: ConnectorService[] = [];
-        try {
-          activeConnectors = await getActiveConnectorProviders();
-        } catch {
-          activeConnectors = ["github", "box", "pinecone", "ollama", "anthropic"];
-        }
+        const activeConnectors = await resolveActiveConnectors();
+        const dbStats = db.getStats();
+        const pineconeVectors = await getPineconeVectorsWithCache(dbStats.pineconeVectors);
         const payload = BootstrapResponseSchema.parse({
           spriteHost:
             req.headers.get("host") ??
@@ -139,7 +178,10 @@ export function createDarwinServer(
           skills: db.listSkills(),
           recentRuns: db.listRecentRuns(20),
           approvals: db.listApprovals(30),
-          stats: db.getStats(),
+          stats: {
+            ...dbStats,
+            pineconeVectors,
+          },
         });
         return Response.json(payload);
       }
@@ -159,12 +201,7 @@ export function createDarwinServer(
           );
         }
 
-        let activeConnectors: ConnectorService[] = [];
-        try {
-          activeConnectors = await getActiveConnectorProviders();
-        } catch {
-          activeConnectors = ["github", "box", "pinecone", "ollama", "anthropic"];
-        }
+        const activeConnectors = await resolveActiveConnectors();
 
         const result = await handlePrompt(parsedReq.data, {
           db,
@@ -175,6 +212,182 @@ export function createDarwinServer(
           frontierFn: options.frontierFn,
         });
         return Response.json(result, { status: result.success ? 200 : 500 });
+      }
+
+      const evolveMatch = url.pathname.match(/^\/api\/skills\/([^/]+)\/evolve$/);
+      if (req.method === "POST" && evolveMatch) {
+        const id = decodeURIComponent(evolveMatch[1] ?? "");
+        let body: unknown;
+        try {
+          body = await req.json();
+        } catch {
+          return Response.json({ error: "Invalid JSON body" }, { status: 400 });
+        }
+        const parsedReq = EvolveSkillRequestSchema.safeParse(body);
+        if (!parsedReq.success) {
+          return Response.json({ error: parsedReq.error.flatten() }, { status: 400 });
+        }
+
+        const started = Date.now();
+        const runId = `evolve_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        bus.emit({
+          type: "RUN_STARTED",
+          runId,
+          prompt: `Evolve ${id}: ${parsedReq.data.instruction}`,
+          timestamp: new Date().toISOString(),
+        });
+
+        const activeConnectors = await resolveActiveConnectors();
+        const evolution = await evolveSkill({
+          skillId: id,
+          instruction: parsedReq.data.instruction,
+          runId,
+          dryRun: false,
+          db,
+          bus,
+          gatewayUrl: proxy.url,
+          workspaceDir,
+          availableConnectors: activeConnectors,
+          frontierFn: options.frontierFn,
+        });
+
+        const durationMs = Date.now() - started;
+        const result: SkillExecutionResult = {
+          skillId: id,
+          runId,
+          success: evolution.success,
+          durationMs,
+          cacheHit: false,
+          modelUsed: "frontier",
+          summary:
+            evolution.execution?.summary ??
+            (evolution.success
+              ? `Evolved ${id} to v${evolution.manifest?.version ?? "next"}`
+              : `Evolution failed: ${evolution.error ?? "unknown error"}`),
+          data: evolution.execution?.data ?? null,
+          uiUrl: evolution.uiUrl,
+          error: evolution.error,
+        };
+        if (evolution.manifest) {
+          db.insertRun(`Evolve ${id}: ${parsedReq.data.instruction}`, result);
+        }
+        bus.emit({
+          type: "RUN_COMPLETED",
+          runId,
+          success: result.success,
+          durationMs,
+          summary: result.summary,
+          timestamp: new Date().toISOString(),
+        });
+
+        if (!result.success) {
+          console.error("[darwin:evolve] failed:", result.error);
+        }
+
+        const status =
+          evolution.error?.includes("not found") ? 404 : result.success ? 200 : 500;
+        return Response.json(result, { status });
+      }
+
+      const runMatch = url.pathname.match(/^\/api\/skills\/([^/]+)\/run$/);
+      if (req.method === "POST" && runMatch) {
+        const id = decodeURIComponent(runMatch[1] ?? "");
+        const manifest = db.getSkill(id);
+        const skillDir = path.join(workspaceDir, "skills", id);
+        if (!manifest || !fs.existsSync(skillDir)) {
+          return Response.json({ error: "Skill not found" }, { status: 404 });
+        }
+
+        let body: unknown = {};
+        try {
+          const text = await req.text();
+          body = text.trim().length > 0 ? JSON.parse(text) : {};
+        } catch {
+          return Response.json({ error: "Invalid JSON body" }, { status: 400 });
+        }
+        const parsedReq = RunSkillRequestSchema.safeParse(body);
+        if (!parsedReq.success) {
+          return Response.json({ error: parsedReq.error.flatten() }, { status: 400 });
+        }
+
+        const started = Date.now();
+        const runId = `refresh_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        bus.emit({
+          type: "RUN_STARTED",
+          runId,
+          prompt: `Refresh skill "${manifest.name}"`,
+          timestamp: new Date().toISOString(),
+        });
+
+        const outcome = await executeSkill(skillDir, parsedReq.data.input, {
+          runId,
+          dryRun: false,
+          gatewayUrl: proxy.url,
+        });
+
+        if (outcome.ok) {
+          db.incrementSkillUsage(id);
+          fs.writeFileSync(
+            path.join(skillDir, "last-output.json"),
+            JSON.stringify(outcome.data ?? {}, null, 2),
+            "utf8",
+          );
+        }
+
+        const uiUrl =
+          manifest.hasUI && outcome.ok ? API_ROUTES.skillUi(id, runId) : null;
+        if (uiUrl) {
+          bus.emit({
+            type: "UI_MOUNT",
+            runId,
+            skillId: id,
+            url: uiUrl,
+            title: manifest.name,
+            timestamp: new Date().toISOString(),
+          });
+        }
+
+        const durationMs = Date.now() - started;
+        const result: SkillExecutionResult = {
+          skillId: id,
+          runId,
+          success: outcome.ok,
+          durationMs,
+          cacheHit: true,
+          modelUsed: "none",
+          summary: outcome.summary,
+          data: outcome.data,
+          uiUrl,
+          error: outcome.error,
+        };
+        db.insertRun(`Refresh skill "${manifest.name}"`, result);
+        bus.emit({
+          type: "RUN_COMPLETED",
+          runId,
+          success: result.success,
+          durationMs,
+          summary: result.summary,
+          timestamp: new Date().toISOString(),
+        });
+
+        return Response.json(result, { status: result.success ? 200 : 500 });
+      }
+
+      const deleteSkillMatch = url.pathname.match(/^\/api\/skills\/([^/]+)$/);
+      if (req.method === "DELETE" && deleteSkillMatch) {
+        const id = decodeURIComponent(deleteSkillMatch[1] ?? "");
+        if (!/^[a-z0-9-]+$/.test(id)) {
+          return Response.json({ error: "Invalid skill ID" }, { status: 400 });
+        }
+        const existed = db.deleteSkill(id);
+        const skillDir = path.join(workspaceDir, "skills", id);
+        if (fs.existsSync(skillDir)) {
+          fs.rmSync(skillDir, { recursive: true, force: true });
+        }
+        if (!existed) {
+          return Response.json({ error: "Skill not found" }, { status: 404 });
+        }
+        return Response.json({ ok: true, deletedSkillId: id });
       }
 
       const sourceMatch = url.pathname.match(/^\/api\/skills\/([^/]+)\/source$/);
@@ -263,6 +476,56 @@ export function createDarwinServer(
 
       if (req.method === "GET" && url.pathname === "/api/approvals") {
         return Response.json({ approvals: db.listApprovals(30) });
+      }
+
+      if (req.method === "POST" && url.pathname === "/api/approvals/propose") {
+        let body: unknown;
+        try {
+          body = await req.json();
+        } catch {
+          return Response.json({ error: "Invalid JSON body" }, { status: 400 });
+        }
+        const parsedReq = ProposeApprovalRequestSchema.safeParse(body);
+        if (!parsedReq.success) {
+          return Response.json({ error: parsedReq.error.flatten() }, { status: 400 });
+        }
+        const outcome = await proposeCustomApproval(parsedReq.data, {
+          db,
+          bus,
+          gatewayUrl: proxy.url,
+        });
+        if (!outcome.ok) {
+          return Response.json({ error: outcome.error }, { status: outcome.status });
+        }
+        return Response.json({ approval: outcome.approval });
+      }
+
+      if (req.method === "GET" && url.pathname === "/api/checkpoints") {
+        const list = await listCheckpoints(workspaceDir);
+        return Response.json(list);
+      }
+
+      if (req.method === "POST" && url.pathname === "/api/checkpoints") {
+        let body: { comment?: string } = {};
+        try {
+          const text = await req.text();
+          body = text.trim().length > 0 ? (JSON.parse(text) as { comment?: string }) : {};
+        } catch {
+          return Response.json({ error: "Invalid JSON body" }, { status: 400 });
+        }
+        const created = await createCheckpoint(
+          body.comment ?? `manual-${new Date().toISOString()}`,
+          workspaceDir,
+          bus,
+        );
+        return Response.json({ checkpoint: created });
+      }
+
+      const restoreMatch = url.pathname.match(/^\/api\/checkpoints\/([^/]+)\/restore$/);
+      if (req.method === "POST" && restoreMatch) {
+        const id = decodeURIComponent(restoreMatch[1] ?? "");
+        const result = await restoreCheckpoint(id, workspaceDir);
+        return Response.json(result, { status: result.ok ? 200 : 400 });
       }
 
       const approveMatch = url.pathname.match(/^\/api\/approvals\/([^/]+)\/approve$/);

@@ -98,31 +98,88 @@ ${renderedFiles || "(none parsed — regenerate manifest.json, index.ts, and ind
 Return updated <file path="manifest.json">, <file path="index.ts">, and <file path="index.test.ts"> blocks only.`;
 }
 
+export function buildEvolvePrompt(
+  existingFiles: Record<string, string>,
+  manifest: SkillManifest,
+  instruction: string,
+): string {
+  const renderedFiles = Object.entries(existingFiles)
+    .map(([filePath, content]) => `<file path="${filePath}">\n${content}\n</file>`)
+    .join("\n\n");
+
+  return `EVOLVE SKILL: Upgrade this existing verified Darwin skill according to the user's new requirement while keeping it self-contained and strictly typed.
+
+EXISTING SKILL:
+ID: ${manifest.id}
+Name: ${manifest.name}
+Current Version: ${manifest.version}
+
+UPGRADE INSTRUCTION:
+"${instruction}"
+
+CURRENT FILES:
+${renderedFiles}
+
+OUTPUT FORMAT (CRITICAL):
+Return ONLY XML <file> blocks with NO surrounding markdown fences (the interactive ui.html panel will be regenerated right after verification passes):
+<file path="manifest.json">...</file>
+<file path="index.ts">...</file>
+<file path="index.test.ts">...</file>
+
+RULES:
+1. Keep the exact same \`manifest.id\` ("${manifest.id}"), preserve \`createdAt\` ("${manifest.createdAt}"), and bump \`manifest.version\` (e.g., "${manifest.version}" -> next minor/patch version).
+2. Keep \`index.ts\` concise (<= 120 lines) with ZERO external imports, strict TypeScript (\`noUncheckedIndexedAccess: true\`), and gateway-only calls.
+3. Keep \`index.test.ts\` concise (<= 55 lines) using ONLY \`import { afterEach, describe, expect, test } from "bun:test";\` and mocked \`globalThis.fetch\`, preserving existing coverage and adding a test if backend data changes.
+4. Do NOT emit \`ui.html\` in this step; return ONLY updated \`manifest.json\`, \`index.ts\`, and \`index.test.ts\`.`;
+}
+
 export function buildUiPrompt(
   manifest: SkillManifest,
   sampleOutput: unknown,
+  extraInstruction?: string,
+  existingUiHtml?: string,
 ): string {
   const sampleStr = JSON.stringify(sampleOutput ?? {}, null, 2).slice(0, 3500);
-  return `Build a single compact self-contained dark-mode HTML micro-app (<= 120 lines) for this verified Darwin skill.
+  const evolutionSection =
+    extraInstruction && extraInstruction.trim().length > 0
+      ? `\nEVOLUTION / USER REQUIREMENT (MUST IMPLEMENT IN ui.html):\n${extraInstruction.trim().slice(0, 1500)}\n`
+      : "";
+  const existingSection =
+    existingUiHtml && existingUiHtml.trim().length > 0
+      ? `\nPREVIOUS ui.html (preserve working structure/features while upgrading styling & fulfilling requirement):\n${existingUiHtml.slice(0, 6000)}\n`
+      : "";
+
+  return `Build a single compact self-contained Hark-inspired obsidian glass HTML micro-app (<= 175 lines) for this verified Darwin skill.
 
 SKILL:
-Name: ${manifest.name}
+Name: ${manifest.name} (id: ${manifest.id}, v${manifest.version})
 Description: ${manifest.description}
-
+${evolutionSection}
 ACTUAL LIVE JSON DATA SHAPE (injected at runtime into window.DARWIN_DATA):
 ${sampleStr}
-
+${existingSection}
 OUTPUT FORMAT:
-Return ONLY one XML block:
+Return ONLY one XML block with NO markdown fences:
 <file path="ui.html">
 <!doctype html>
 ...
 </html>
 </file>
 
-DESIGN & SECURITY RULES:
-1. Use Tailwind CSS CDN (<script src="https://cdn.tailwindcss.com"></script>) with obsidian dark styling (bg-zinc-950, bg-zinc-900, border-zinc-800, emerald/cyan/violet accents).
+DESIGN, INTERACTION & SECURITY RULES:
+1. Use Tailwind CSS CDN (<script src="https://cdn.tailwindcss.com"></script>) with obsidian glass styling (#06070a background, bg-zinc-900/70 backdrop-blur border-white/10 cards, crisp tabular numbers, emerald/cyan/violet accents).
 2. Read data EXCLUSIVELY from \`window.DARWIN_DATA\` (already defined before your script runs). NEVER call \`fetch("./last-output.json")\` or external APIs.
 3. Match the exact property names present in ACTUAL LIVE JSON DATA SHAPE above, with defensive checks for empty arrays or missing fields.
-4. Include compact KPI stat cards (specs checked, issues scanned, drift items found), interactive priority filter pills (All, High, Medium, Low) + search input, and high-contrast obsidian cards rendering every drift item and any summary text cleanly.`;
+4. Include compact KPI stat tiles (specs checked, issues scanned, drift items found, severity breakdown), interactive priority filter pills (All, High, Medium, Low) + search input, and high-contrast cards rendering every item and summary.
+5. BIDIRECTIONAL ACTION BRIDGE: On actionable item cards (such as spec drift items), include a sleek "Propose Fix Issue" button that posts a safe approval request to the parent OS (never mutates directly!):
+   window.parent.postMessage({
+     type: "DARWIN_PROPOSE_ACTION",
+     title: "Resolve drift: " + item.issueTitle,
+     rationale: item.reason,
+     skillId: "${manifest.id}",
+     service: "github",
+     action: "createIssue",
+     payload: { owner: "connex123", repo: "darwin-demo-app", title: "[Spec Drift] " + item.specName + " vs #" + item.issueNumber, body: item.reason, labels: ["spec-drift"] }
+   }, "*");
+   When clicked, update that button's text to "Queued for Approval ✓" and disable it.`;
 }

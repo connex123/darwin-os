@@ -137,6 +137,11 @@ export class DarwinDB {
       .run(new Date().toISOString(), id);
   }
 
+  deleteSkill(id: string): boolean {
+    const res = this.sqlite.prepare("DELETE FROM skills WHERE id = ?").run(id);
+    return res.changes > 0;
+  }
+
   insertRun(prompt: string, result: SkillExecutionResult): void {
     this.sqlite
       .prepare(`

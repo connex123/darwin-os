@@ -84,13 +84,13 @@ function buildMockOllamaResponse(options: OllamaCallOptions): string {
     : "Mock Ollama summary response.";
 }
 
-function buildMockCoreSkillXml(): string {
+function buildMockCoreSkillXml(version = "1.0.0"): string {
   const manifest = {
     id: "box-github-drift",
     name: "Box vs GitHub Drift Tracker",
     description:
       "Cross-references Box specs against GitHub issues, detects spec drift, and filters by priority.",
-    version: "1.0.0",
+    version,
     requiredConnectors: ["box", "github"],
     inputSchema: {
       type: "object",
@@ -435,9 +435,10 @@ export async function callFrontier(options: FrontierCallOptions): Promise<LlmRes
   const model = options.model ?? DARWIN_FRONTIER_MODEL;
 
   if (isMockMode()) {
-    const text = options.prompt.includes("ui.html")
+    const version = options.prompt.includes("EVOLVE SKILL") ? "1.1.0" : "1.0.0";
+    const text = options.prompt.includes('<file path="ui.html">')
       ? buildMockUiXml()
-      : buildMockCoreSkillXml();
+      : buildMockCoreSkillXml(version);
     return {
       text,
       modelUsed: model,

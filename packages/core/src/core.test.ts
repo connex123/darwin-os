@@ -3,13 +3,16 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { pinecone } from "@darwin/connectors";
-import type {
-  ApprovalActionResponse,
-  BootstrapResponse,
-  NightShiftTriggerResponse,
-  SecurityAuditResponse,
-  SkillExecutionResult,
-  SkillSourceResponse,
+import {
+  CheckpointsResponseSchema,
+  type ApprovalActionResponse,
+  type ApprovalRecord,
+  type BootstrapResponse,
+  type CheckpointRecord,
+  type NightShiftTriggerResponse,
+  type SecurityAuditResponse,
+  type SkillExecutionResult,
+  type SkillSourceResponse,
 } from "@darwin/shared";
 import { executeSkill, staticSafetyCheck } from "./sandbox";
 import { createDarwinServer, type DarwinServerHandle } from "./server";
@@ -180,4 +183,92 @@ describe("@darwin/core cognitive runtime, sandbox, genesis, and nightshift", () 
     expect(bootJson.skills.length).toBeGreaterThan(0);
     expect(bootJson.stats.skillsInstalled).toBeGreaterThan(0);
   });
+
+  test("Skill direct refresh, self-evolution, bidirectional propose, and checkpoints", async () => {
+    // 1. Direct skill refresh (zero LLM routing overhead)
+    const runRes = await fetch(`${handle.url}/api/skills/box-github-drift/run`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ input: { priority: "high" } }),
+    });
+    expect(runRes.status).toBe(200);
+    const runJson = (await runRes.json()) as SkillExecutionResult;
+    expect(runJson.success).toBe(true);
+    expect(runJson.modelUsed).toBe("none");
+
+    // 2. Self-evolution upgrades version to 1.1.0 & takes pre-evolution checkpoint
+    const evolveRes = await fetch(
+      `${handle.url}/api/skills/box-github-drift/evolve`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          instruction: "Include priority badges and drift score hints.",
+        }),
+      },
+    );
+    expect(evolveRes.status).toBe(200);
+    const evolveJson = (await evolveRes.json()) as SkillExecutionResult;
+    expect(evolveJson.success).toBe(true);
+    expect(evolveJson.uiUrl).toContain("/api/skills/box-github-drift/ui");
+
+    const evolvedSourceRes = await fetch(
+      `${handle.url}/api/skills/box-github-drift/source`,
+    );
+    const evolvedSource = (await evolvedSourceRes.json()) as SkillSourceResponse;
+    expect(evolvedSource.manifest.version).toBe("1.1.0");
+
+    // 3. Bidirectional micro-app approval proposal + 400 validation check
+    const proposeRes = await fetch(`${handle.url}/api/approvals/propose`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: "Resolve cookie session drift #1",
+        rationale: "auth-spec.md deprecates cookies in favor of OIDC",
+        skillId: "box-github-drift",
+        service: "github",
+        action: "createIssue",
+        payload: {
+          owner: "connex123",
+          repo: "darwin-demo-app",
+          title: "[Spec Drift] Replace session cookies",
+          body: "Detected by interactive micro-app",
+          labels: ["spec-drift"],
+        },
+      }),
+    });
+    expect(proposeRes.status).toBe(200);
+    const proposeJson = (await proposeRes.json()) as { approval: ApprovalRecord };
+    expect(proposeJson.approval.status).toBe("PENDING_APPROVAL");
+    expect(proposeJson.approval.dryRunPreview).toContain("Dry-run");
+
+    const badPropose = await fetch(`${handle.url}/api/approvals/propose`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: "Invalid github issue payload",
+        rationale: "Missing owner/repo/title",
+        skillId: "box-github-drift",
+        service: "github",
+        action: "createIssue",
+        payload: { owner: "" },
+      }),
+    });
+    expect(badPropose.status).toBe(400);
+
+    // 4. Time Machine checkpoints API
+    const createCpRes = await fetch(`${handle.url}/api/checkpoints`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ comment: "verified-demo-checkpoint" }),
+    });
+    expect(createCpRes.status).toBe(200);
+    const createCpJson = (await createCpRes.json()) as { checkpoint: CheckpointRecord };
+    expect(createCpJson.checkpoint.comment).toBe("verified-demo-checkpoint");
+
+    const listCpRes = await fetch(`${handle.url}/api/checkpoints`);
+    expect(listCpRes.status).toBe(200);
+    const cpPayload = CheckpointsResponseSchema.parse(await listCpRes.json());
+    expect(cpPayload.checkpoints.length).toBeGreaterThanOrEqual(2);
+  }, 30_000);
 });

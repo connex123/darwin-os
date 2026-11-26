@@ -3,9 +3,13 @@ import {
   API_ROUTES,
   ApprovalRecordSchema,
   BootstrapResponseSchema,
+  CheckpointsResponseSchema,
   ConnectorActions,
   ConnectorAuditRecordSchema,
+  EvolveSkillRequestSchema,
   PromptRequestSchema,
+  ProposeApprovalRequestSchema,
+  RunSkillRequestSchema,
   SecurityAuditResponseSchema,
   SkillExecutionResultSchema,
   SkillManifestSchema,
@@ -190,5 +194,42 @@ describe("@darwin/shared contracts", () => {
       latencyMs: 38,
     });
     expect(decision.fallbackUsed).toBe(false);
+
+    expect(
+      EvolveSkillRequestSchema.parse({ instruction: "Add CSV export" }).instruction,
+    ).toBe("Add CSV export");
+    expect(RunSkillRequestSchema.parse({}).input).toEqual({});
+    expect(
+      ProposeApprovalRequestSchema.parse({
+        title: "Create drift issue",
+        rationale: "Spec contradicts open issue #1",
+        skillId: "spec-drift-tracker",
+        service: "github",
+        action: "createIssue",
+        payload: { owner: "connex123", repo: "darwin-demo-app", title: "Fix", body: "Body" },
+      }).service,
+    ).toBe("github");
+    expect(
+      CheckpointsResponseSchema.parse({
+        nativeSpriteCheckpoints: false,
+        checkpoints: [
+          {
+            id: "snap_01",
+            comment: "pre-evolve",
+            createdAt: "2026-11-26T06:00:00.000Z",
+            source: "local-snapshot",
+          },
+        ],
+      }).checkpoints,
+    ).toHaveLength(1);
+    expect(
+      TelemetryEventSchema.parse({
+        type: "CHECKPOINT_CREATED",
+        checkpointId: "v1",
+        comment: "pre-evolve",
+        source: "sprite-env",
+        timestamp: "2026-11-26T06:00:00.000Z",
+      }).type,
+    ).toBe("CHECKPOINT_CREATED");
   });
 });

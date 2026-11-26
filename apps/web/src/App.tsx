@@ -1,15 +1,16 @@
-import { useState } from "react";
-import { LayoutGrid, Moon, AlertCircle } from "lucide-react";
-import { CommandBar } from "./components/CommandBar";
-import { DynamicCanvas } from "./components/DynamicCanvas";
-import { GenesisFeed } from "./components/GenesisFeed";
-import { HeaderBar } from "./components/HeaderBar";
+import { useEffect, useState } from "react";
+import { AlertCircle, CheckCircle2, Info, X } from "lucide-react";
+import { CommandPalette } from "./components/CommandPalette";
+import { HandoffHUD } from "./components/HandoffHUD";
+import { HomeView } from "./components/HomeView";
 import { NightShiftTab } from "./components/NightShiftTab";
 import { SecurityDrawer } from "./components/SecurityDrawer";
-import { SkillGraph } from "./components/SkillGraph";
+import { SidebarRail, type NavTab } from "./components/SidebarRail";
+import { TimeMachineDrawer } from "./components/TimeMachineDrawer";
+import { TopologyView } from "./components/TopologyView";
+import { TopStatusBar } from "./components/TopStatusBar";
+import { WorkspaceView } from "./components/WorkspaceView";
 import { useDarwin } from "./hooks/useDarwin";
-
-type RightTab = "canvas" | "nightshift";
 
 export function App() {
   const {
@@ -17,162 +18,279 @@ export function App() {
     wsConnected,
     events,
     skills,
+    recentRuns,
     approvals,
+    checkpoints,
+    nativeSpriteCheckpoints,
     activeSkillId,
     activeUiUrl,
     activeRunResult,
     activeConnectorPulses,
     activePhase,
     isRunning,
+    isEvolving,
     isNightShiftRunning,
+    isCheckpointBusy,
+    refreshingSkillId,
     securityAudit,
     error,
+    toast,
+    dismissToast,
     submitPrompt,
     selectSkill,
     clearActiveContext,
+    refreshSkill,
+    evolveSkill,
+    deleteSkill,
     triggerNightShift,
     approveProposal,
     rejectProposal,
     refreshSecurityAudit,
+    refreshCheckpoints,
+    createCheckpoint,
+    restoreCheckpoint,
   } = useDarwin();
 
-  const [rightTab, setRightTab] = useState<RightTab>("canvas");
+  const [activeTab, setActiveTab] = useState<NavTab>("home");
   const [securityOpen, setSecurityOpen] = useState(false);
+  const [timeMachineOpen, setTimeMachineOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [feedOpen, setFeedOpen] = useState(true);
+  const [evolveComposerOpen, setEvolveComposerOpen] = useState(false);
+
+  // Global Cmd/Ctrl + K Command Palette shortcut
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((v) => !v);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   const activeSkill = skills.find((s) => s.id === activeSkillId) ?? null;
   const pendingApprovals = approvals.filter(
     (a) => a.status === "PENDING_APPROVAL",
   );
+  const activeConnectors = bootstrap?.activeConnectors ?? [
+    "github",
+    "box",
+    "pinecone",
+    "ollama",
+    "anthropic",
+  ];
 
-  const handleHeaderNightShift = async () => {
-    setRightTab("nightshift");
+  const handleSubmitAndFocusWorkspace = async (
+    prompt: string,
+    opts?: { forceGenesis?: boolean; useActiveContext?: boolean },
+  ) => {
+    setEvolveComposerOpen(false);
+    setActiveTab("workspace");
+    return submitPrompt(prompt, opts);
+  };
+
+  const handleOpenWorkspaceSkill = (
+    skillId: string,
+    opts?: { openEvolve?: boolean },
+  ) => {
+    selectSkill(skillId);
+    setEvolveComposerOpen(Boolean(opts?.openEvolve));
+    setActiveTab("workspace");
+  };
+
+  const handleTopNightShift = async () => {
+    setActiveTab("nightshift");
     await triggerNightShift();
   };
 
   return (
-    <div className="h-screen w-screen flex flex-col bg-[#09090B] text-zinc-100 overflow-hidden">
-      <HeaderBar
-        bootstrap={bootstrap}
-        wsConnected={wsConnected}
+    <div className="h-screen w-screen flex darwin-ambient-canvas text-zinc-100 overflow-hidden select-text">
+      {/* Persistent 64px Hark Obsidian Glass Sidebar Rail */}
+      <SidebarRail
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
+        skillsCount={skills.length}
         pendingApprovalsCount={pendingApprovals.length}
-        isNightShiftRunning={isNightShiftRunning}
+        checkpointsCount={checkpoints.length}
         onOpenSecurity={() => setSecurityOpen(true)}
-        onTriggerNightShift={() => void handleHeaderNightShift()}
+        onOpenTimeMachine={() => setTimeMachineOpen(true)}
+        onOpenCommandPalette={() => setPaletteOpen(true)}
       />
 
-      {error && (
-        <div className="shrink-0 px-4 py-1.5 bg-rose-950/60 border-b border-rose-500/40 text-xs text-rose-200 flex items-center gap-2">
-          <AlertCircle className="h-3.5 w-3.5 text-rose-400 shrink-0" />
-          <span className="truncate">{error}</span>
-        </div>
-      )}
+      {/* Right Main Shell */}
+      <div className="flex-1 min-w-0 flex flex-col min-h-0">
+        <TopStatusBar
+          activeTab={activeTab}
+          activeSkill={activeSkill}
+          bootstrap={bootstrap}
+          wsConnected={wsConnected}
+          checkpointsCount={checkpoints.length}
+          isNightShiftRunning={isNightShiftRunning}
+          onOpenSecurity={() => setSecurityOpen(true)}
+          onOpenTimeMachine={() => setTimeMachineOpen(true)}
+          onTriggerNightShift={() => void handleTopNightShift()}
+        />
 
-      {/* Main 2-Pane Split Deck */}
-      <main className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12">
-        {/* Left Pane (5 cols / ~42%): Skill Graph + Genesis Telemetry */}
-        <section className="lg:col-span-5 min-h-0 flex flex-col border-r border-zinc-800/90">
-          <div className="h-[46%] min-h-[240px] border-b border-zinc-800/90">
-            <SkillGraph
-              activeConnectors={
-                bootstrap?.activeConnectors ?? [
-                  "github",
-                  "box",
-                  "pinecone",
-                  "ollama",
-                  "anthropic",
-                ]
-              }
+        {error && (
+          <div className="shrink-0 px-4 py-1.5 bg-rose-950/70 border-b border-rose-500/35 text-xs text-rose-200 flex items-center gap-2">
+            <AlertCircle className="h-3.5 w-3.5 text-rose-400 shrink-0" />
+            <span className="truncate">{error}</span>
+          </div>
+        )}
+
+        {/* Active OS Surface */}
+        <main className="flex-1 min-h-0 relative overflow-hidden">
+          {activeTab === "home" && (
+            <HomeView
+              skills={skills}
+              recentRuns={recentRuns}
+              approvals={approvals}
+              activeSkillId={activeSkillId}
+              activeConnectors={activeConnectors}
+              activeConnectorPulses={activeConnectorPulses}
+              isRunning={isRunning}
+              refreshingSkillId={refreshingSkillId}
+              onSubmitPrompt={handleSubmitAndFocusWorkspace}
+              onOpenWorkspaceSkill={handleOpenWorkspaceSkill}
+              onRefreshSkill={(id) => {
+                selectSkill(id);
+                setActiveTab("workspace");
+                return refreshSkill(id);
+              }}
+              onDeleteSkill={deleteSkill}
+              onApproveProposal={approveProposal}
+              onRejectProposal={rejectProposal}
+              onClearActiveContext={clearActiveContext}
+              onOpenNightShift={() => setActiveTab("nightshift")}
+            />
+          )}
+
+          {activeTab === "workspace" && (
+            <WorkspaceView
+              skills={skills}
+              activeSkill={activeSkill}
+              activeUiUrl={activeUiUrl}
+              activeRunResult={activeRunResult}
+              events={events}
+              isRunning={isRunning}
+              isEvolving={isEvolving}
+              refreshingSkillId={refreshingSkillId}
+              feedOpen={feedOpen}
+              evolveComposerOpen={evolveComposerOpen}
+              onToggleFeed={() => setFeedOpen((v) => !v)}
+              onSetEvolveComposerOpen={setEvolveComposerOpen}
+              onSelectSkill={selectSkill}
+              onRefreshSkill={refreshSkill}
+              onEvolveSkill={evolveSkill}
+              onSubmitPrompt={submitPrompt}
+              onBackHome={() => setActiveTab("home")}
+            />
+          )}
+
+          {activeTab === "topology" && (
+            <TopologyView
+              activeConnectors={activeConnectors}
               skills={skills}
               activeSkillId={activeSkillId}
               activeConnectorPulses={activeConnectorPulses}
               activePhase={activePhase}
-              onSelectSkill={(id) => {
-                selectSkill(id);
-                setRightTab("canvas");
-              }}
+              bootstrap={bootstrap}
+              onSelectSkill={(id) => handleOpenWorkspaceSkill(id)}
+              onOpenSecurity={() => setSecurityOpen(true)}
             />
-          </div>
-          <div className="flex-1 min-h-0">
-            <GenesisFeed events={events} />
-          </div>
-        </section>
+          )}
 
-        {/* Right Pane (7 cols / ~58%): Dynamic Micro-App Canvas & Night Shift */}
-        <section className="lg:col-span-7 min-h-0 flex flex-col">
-          <div className="shrink-0 px-4 border-b border-zinc-800/90 bg-[#18181B]/40 flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => setRightTab("canvas")}
-              className={`inline-flex items-center gap-1.5 px-3 py-2.5 text-xs font-medium border-b-2 transition cursor-pointer ${
-                rightTab === "canvas"
-                  ? "border-emerald-400 text-zinc-100"
-                  : "border-transparent text-zinc-400 hover:text-zinc-200"
-              }`}
-            >
-              <LayoutGrid className="h-3.5 w-3.5 text-emerald-400" />
-              Live Micro-App Canvas
-            </button>
+          {activeTab === "nightshift" && (
+            <NightShiftTab
+              approvals={approvals}
+              isNightShiftRunning={isNightShiftRunning}
+              onTriggerScan={triggerNightShift}
+              onApprove={approveProposal}
+              onReject={rejectProposal}
+            />
+          )}
+        </main>
+      </div>
 
-            <button
-              type="button"
-              onClick={() => setRightTab("nightshift")}
-              className={`inline-flex items-center gap-1.5 px-3 py-2.5 text-xs font-medium border-b-2 transition cursor-pointer ${
-                rightTab === "nightshift"
-                  ? "border-amber-400 text-zinc-100"
-                  : "border-transparent text-zinc-400 hover:text-zinc-200"
-              }`}
-            >
-              <Moon className="h-3.5 w-3.5 text-amber-400" />
-              Night Shift Briefing
-              {pendingApprovals.length > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-amber-500/20 text-amber-300 border border-amber-500/40">
-                  {pendingApprovals.length}
-                </span>
-              )}
-            </button>
-          </div>
-
-          <div className="flex-1 min-h-0">
-            {rightTab === "canvas" ? (
-              <DynamicCanvas
-                activeSkill={activeSkill}
-                activeUiUrl={activeUiUrl}
-                activeRunResult={activeRunResult}
-                isRunning={isRunning}
-                onQuickPrompt={(prompt) => {
-                  void submitPrompt(prompt, { useActiveContext: false });
-                }}
-              />
-            ) : (
-              <NightShiftTab
-                approvals={approvals}
-                isNightShiftRunning={isNightShiftRunning}
-                onTriggerScan={triggerNightShift}
-                onApprove={approveProposal}
-                onReject={rejectProposal}
-              />
-            )}
-          </div>
-        </section>
-      </main>
-
-      <CommandBar
-        activeSkillId={activeSkillId}
-        isRunning={isRunning}
-        onSubmit={async (prompt, opts) => {
-          setRightTab("canvas");
-          await submitPrompt(prompt, opts);
+      {/* Live Multi-Stage Floating Handoff HUD */}
+      <HandoffHUD
+        visible={isRunning || isEvolving || isNightShiftRunning}
+        isEvolving={isEvolving}
+        isNightShiftRunning={isNightShiftRunning}
+        events={events}
+        onInspectFeed={() => {
+          setFeedOpen(true);
+          setActiveTab("workspace");
         }}
-        onClearActiveSkill={clearActiveContext}
       />
 
+      {/* Non-intrusive Obsidian Glass Toast */}
+      {toast && (
+        <div className="fixed bottom-5 right-5 z-50 max-w-sm darwin-glass-elevated rounded-xl px-4 py-3 border border-white/[0.14] shadow-2xl flex items-start gap-3 darwin-animate-in">
+          {toast.kind === "error" ? (
+            <AlertCircle className="h-4 w-4 text-rose-400 shrink-0 mt-0.5" />
+          ) : toast.kind === "success" ? (
+            <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
+          ) : (
+            <Info className="h-4 w-4 text-cyan-300 shrink-0 mt-0.5" />
+          )}
+          <div className="min-w-0 flex-1">
+            <div className="text-xs font-semibold text-zinc-100">
+              {toast.title}
+            </div>
+            {toast.detail && (
+              <div className="mt-0.5 text-[11px] font-mono text-zinc-400 break-words">
+                {toast.detail}
+              </div>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={dismissToast}
+            className="p-0.5 rounded hover:bg-white/[0.08] text-zinc-400 cursor-pointer shrink-0"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* Command Palette (Ctrl/Cmd + K) */}
+      <CommandPalette
+        open={paletteOpen}
+        skills={skills}
+        onClose={() => setPaletteOpen(false)}
+        onNavigate={setActiveTab}
+        onSelectSkill={selectSkill}
+        onRefreshSkill={refreshSkill}
+        onOpenTimeMachine={() => setTimeMachineOpen(true)}
+        onOpenSecurity={() => setSecurityOpen(true)}
+        onTriggerNightShift={triggerNightShift}
+        onSubmitMission={handleSubmitAndFocusWorkspace}
+      />
+
+      {/* Zero-Credentials VM Security Audit Drawer */}
       <SecurityDrawer
         open={securityOpen}
         audit={securityAudit}
         onClose={() => setSecurityOpen(false)}
         onRefresh={refreshSecurityAudit}
       />
+
+      {/* Fly Sprite Time Machine Checkpoints Drawer */}
+      <TimeMachineDrawer
+        open={timeMachineOpen}
+        checkpoints={checkpoints}
+        nativeSpriteCheckpoints={nativeSpriteCheckpoints}
+        isBusy={isCheckpointBusy}
+        onClose={() => setTimeMachineOpen(false)}
+        onRefresh={refreshCheckpoints}
+        onCreateCheckpoint={createCheckpoint}
+        onRestoreCheckpoint={restoreCheckpoint}
+      />
     </div>
   );
 }
+
 export default App;

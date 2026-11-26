@@ -16,18 +16,31 @@ export function SecurityDrawer({
   onRefresh,
 }: SecurityDrawerProps) {
   useEffect(() => {
-    if (open) {
-      void onRefresh();
-    }
-  }, [open, onRefresh]);
+    if (!open) return;
+    void onRefresh();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, onRefresh, onClose]);
 
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/65 backdrop-blur-xs">
-      <div className="w-full max-w-2xl h-full bg-[#09090B] border-l border-zinc-800 flex flex-col shadow-2xl">
+    <div
+      className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-2xl h-full darwin-glass-elevated border-l border-white/[0.1] flex flex-col shadow-2xl darwin-animate-drawer"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Drawer Header */}
-        <div className="px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
+        <div className="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <ShieldCheck className="h-5 w-5 text-emerald-400" />
             <div>
@@ -43,7 +56,7 @@ export function SecurityDrawer({
             <button
               type="button"
               onClick={() => void onRefresh()}
-              className="p-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 cursor-pointer"
+              className="p-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] text-zinc-300 border border-white/[0.08] cursor-pointer"
               title="Refresh Audit"
             >
               <RefreshCw className="h-4 w-4" />
@@ -51,7 +64,9 @@ export function SecurityDrawer({
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 cursor-pointer"
+              aria-label="Close Security Audit"
+              title="Close Security Audit (Esc)"
+              className="p-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] text-zinc-300 border border-white/[0.08] cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>
@@ -61,7 +76,7 @@ export function SecurityDrawer({
         {/* Drawer Body */}
         <div className="flex-1 overflow-y-auto p-5 space-y-5">
           {/* Proof Banner */}
-          <div className="p-4 rounded-xl bg-emerald-950/30 border border-emerald-500/40 flex items-center justify-between gap-4">
+          <div className="p-4 rounded-xl bg-emerald-950/35 border border-emerald-400/35 flex items-center justify-between gap-4">
             <div>
               <div className="text-sm font-mono font-bold text-emerald-400">
                 {audit?.credentialsInVm ?? 0} CREDENTIALS IN VM
@@ -77,7 +92,7 @@ export function SecurityDrawer({
                 </span>
               </div>
             </div>
-            <span className="px-2.5 py-1 rounded-full text-xs font-mono bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 shrink-0">
+            <span className="px-2.5 py-1 rounded-full text-xs font-mono bg-emerald-500/15 text-emerald-300 border border-emerald-400/35 shrink-0">
               VERIFIED CLEAN
             </span>
           </div>
@@ -87,11 +102,11 @@ export function SecurityDrawer({
             <h3 className="text-xs font-mono uppercase tracking-wider text-zinc-400">
               Live process.env Variable Names Inside Sprite ({audit?.envVarNames.length ?? 0})
             </h3>
-            <div className="p-3 rounded-xl bg-[#18181B] border border-zinc-800 flex flex-wrap gap-1.5">
+            <div className="p-3 rounded-xl bg-black/35 border border-white/[0.08] flex flex-wrap gap-1.5">
               {(audit?.envVarNames ?? []).map((name) => (
                 <span
                   key={name}
-                  className="px-2 py-0.5 rounded text-[11px] font-mono bg-zinc-900 border border-zinc-700 text-zinc-300"
+                  className="px-2 py-0.5 rounded text-[11px] font-mono bg-white/[0.05] border border-white/[0.08] text-zinc-300"
                 >
                   {name}
                 </span>
@@ -104,10 +119,10 @@ export function SecurityDrawer({
             <h3 className="text-xs font-mono uppercase tracking-wider text-zinc-400">
               Recent Connector Audit Log ({audit?.recentAudits.length ?? 0})
             </h3>
-            <div className="rounded-xl border border-zinc-800 overflow-hidden bg-[#18181B]">
+            <div className="rounded-xl border border-white/[0.08] overflow-hidden bg-black/35">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-zinc-800 bg-zinc-900/80 text-[11px] font-mono text-zinc-400">
+                  <tr className="border-b border-white/[0.08] bg-white/[0.03] text-[11px] font-mono text-zinc-400">
                     <th className="py-2 px-3">Service</th>
                     <th className="py-2 px-3">Action</th>
                     <th className="py-2 px-3">Status</th>

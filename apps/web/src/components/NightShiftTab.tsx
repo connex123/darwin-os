@@ -29,19 +29,21 @@ export function NightShiftTab({
   };
 
   return (
-    <div className="h-full overflow-y-auto p-5 space-y-4 bg-[#09090B]">
+    <div className="h-full overflow-y-auto px-6 py-6">
+      <div className="max-w-4xl mx-auto space-y-5 darwin-animate-in">
       {/* Briefing Banner */}
-      <div className="p-4 rounded-xl bg-[#18181B] border border-zinc-800 flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-1 max-w-xl">
+      <div className="p-5 rounded-2xl darwin-glass-elevated border border-white/[0.1] flex flex-wrap items-center justify-between gap-4">
+        <div className="space-y-1.5 max-w-xl">
           <div className="flex items-center gap-2 text-sm font-semibold text-zinc-100">
-            <Moon className="h-4 w-4 text-amber-400" />
+            <Moon className="h-4 w-4 text-amber-300" />
             <span>Night Shift Autonomous Briefing</span>
           </div>
           <p className="text-xs text-zinc-400 leading-relaxed">
-            While idle, this Fly Sprite scales to zero. On wake triggers, Darwin
-            scans Box specs and GitHub issues via Sprites Connectors, triages
-            drift with Ollama Cloud + TypeSafe AI, and runs dry-run policy checks
-            before queueing safe 1-click proposals.
+            While idle, this Fly Sprite scales to zero. On wake triggers or
+            micro-app proposals (<span className="font-mono text-cyan-300">DARWIN_PROPOSE_ACTION</span>),
+            Darwin scans Box specs and GitHub issues via Sprites Connectors,
+            triages drift cleanly, and runs dry-run policy checks before queueing
+            safe 1-click actions.
           </p>
         </div>
 
@@ -49,7 +51,7 @@ export function NightShiftTab({
           type="button"
           disabled={isNightShiftRunning}
           onClick={() => void onTriggerScan()}
-          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 transition cursor-pointer disabled:opacity-50"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-amber-500/18 hover:bg-amber-500/28 text-amber-200 border border-amber-400/40 transition cursor-pointer disabled:opacity-50"
         >
           <Sparkles
             className={`h-3.5 w-3.5 ${isNightShiftRunning ? "animate-spin" : ""}`}
@@ -60,7 +62,7 @@ export function NightShiftTab({
 
       {/* Proposals List */}
       {approvals.length === 0 ? (
-        <div className="p-10 rounded-xl border border-dashed border-zinc-800 text-center text-xs text-zinc-500">
+        <div className="p-10 rounded-2xl darwin-glass border border-dashed border-white/[0.1] text-center text-xs text-zinc-500">
           No Night Shift proposals queued yet. Click{" "}
           <span className="text-zinc-300 font-medium">Run Night Shift Scan</span>{" "}
           to inspect Box & GitHub for spec drift.
@@ -73,7 +75,7 @@ export function NightShiftTab({
             return (
               <div
                 key={item.id}
-                className="p-4 rounded-xl bg-[#18181B] border border-zinc-800 space-y-3"
+                className="p-4 rounded-2xl darwin-glass border border-white/[0.09] space-y-3"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
@@ -81,7 +83,7 @@ export function NightShiftTab({
                       <span className="text-sm font-semibold text-zinc-100">
                         {item.title}
                       </span>
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono bg-cyan-500/10 text-cyan-300 border border-cyan-500/30">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono bg-cyan-500/12 text-cyan-200 border border-cyan-400/30">
                         <ShieldAlert className="h-3 w-3" />
                         {item.riskClass}
                         {typeof item.confidence === "number"
@@ -89,13 +91,13 @@ export function NightShiftTab({
                           : ""}
                       </span>
                     </div>
-                    <p className="mt-1 text-xs text-zinc-400">{item.rationale}</p>
+                    <p className="mt-1 text-xs text-zinc-400 leading-relaxed">{item.rationale}</p>
                   </div>
 
                   <StatusBadge status={item.status} />
                 </div>
 
-                <div className="p-2.5 rounded-lg bg-[#09090B] border border-zinc-800/90 font-mono text-[11px] text-emerald-300">
+                <div className="p-3 rounded-xl bg-black/40 border border-white/[0.07] font-mono text-[11px] text-emerald-300">
                   <div className="text-[10px] uppercase tracking-wider text-zinc-500 mb-1">
                     Dry-Run Policy Preview (X-Darwin-Dry-Run: true)
                   </div>
@@ -108,7 +110,7 @@ export function NightShiftTab({
                       type="button"
                       disabled={isBusy}
                       onClick={() => void handleAction(item.id, onReject)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-700 transition cursor-pointer disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-white/[0.05] hover:bg-white/[0.1] text-zinc-300 border border-white/[0.09] transition cursor-pointer disabled:opacity-50"
                     >
                       <X className="h-3.5 w-3.5" />
                       Dismiss
@@ -117,7 +119,7 @@ export function NightShiftTab({
                       type="button"
                       disabled={isBusy}
                       onClick={() => void handleAction(item.id, onApprove)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-zinc-950 transition cursor-pointer disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-zinc-950 transition cursor-pointer disabled:opacity-50"
                     >
                       <Check className="h-3.5 w-3.5" />
                       {isBusy ? "Executing..." : "Approve & Execute"}
@@ -129,6 +131,7 @@ export function NightShiftTab({
           })}
         </div>
       )}
+      </div>
     </div>
   );
 }

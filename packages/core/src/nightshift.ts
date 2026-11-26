@@ -5,6 +5,7 @@ import {
   type ApprovalRecord,
   type ConnectorService,
   type NightShiftTriggerResponse,
+  type ProposeApprovalRequest,
   type RiskClass,
 } from "@darwin/shared";
 import type { EventBus } from "./bus";
@@ -72,11 +73,15 @@ export async function runNightShift(
     ? await box.listFolder({ folderId: specsFolder.id })
     : rootItems.filter((e) => e.type === "file");
 
-  const specs: Array<{ name: string; content: string }> = [];
-  for (const item of candidateFiles.filter((e) => e.type === "file").slice(0, 5)) {
-    const doc = await box.readFileText({ fileId: item.id });
-    specs.push({ name: doc.name, content: doc.content.slice(0, 1200) });
-  }
+  const specs = await Promise.all(
+    candidateFiles
+      .filter((e) => e.type === "file")
+      .slice(0, 5)
+      .map(async (item) => {
+        const doc = await box.readFileText({ fileId: item.id });
+        return { name: doc.name, content: doc.content.slice(0, 1200) };
+      }),
+  );
   recordAuditAndEvent(
     deps,
     runId,
@@ -340,4 +345,98 @@ export function rejectProposal(
     executionSummary: "Dismissed by operator.",
     error: null,
   };
+}
+
+export async function proposeCustomApproval(
+  req: ProposeApprovalRequest,
+  deps: NightShiftDeps,
+): Promise<{ ok: true; approval: ApprovalRecord } | { ok: false; status: number; error: string }> {
+  const runId = `propose_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+  const dryRunRes = await fetch(
+    `${deps.gatewayUrl}/connector/${encodeURIComponent(req.service)}/${encodeURIComponent(req.action)}`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Darwin-Run-Id": runId,
+        "X-Darwin-Dry-Run": "true",
+      },
+      body: JSON.stringify(req.payload),
+    },
+  );
+
+  const dryRunJson = (await dryRunRes.json()) as {
+    ok?: boolean;
+    error?: string;
+    data?: { preview?: string };
+  };
+
+  if (!dryRunRes.ok) {
+    return {
+      ok: false,
+      status: dryRunRes.status,
+      error: dryRunJson.error ?? `Connector policy rejected ${req.service}:${req.action}`,
+    };
+  }
+
+  const tsStart = Date.now();
+  const riskDecision = await typesafe.decide({
+    task: "propose_microapp_action_risk_classification",
+    context: {
+      title: req.title,
+      rationale: req.rationale,
+      service: req.service,
+      action: req.action,
+      skillId: req.skillId,
+    },
+    choices: ["NEEDS_APPROVAL", "AUTO_SAFE", "IGNORE"],
+  });
+  recordAuditAndEvent(
+    deps,
+    runId,
+    "typesafe",
+    "propose.riskClassify",
+    "OK",
+    Date.now() - tsStart,
+    `${riskDecision.selectedChoice} (p=${riskDecision.confidence})`,
+  );
+
+  const now = new Date().toISOString();
+  const proposal: StoredApproval = {
+    id: `apr_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    title: req.title,
+    rationale: req.rationale,
+    skillId: req.skillId,
+    plannedAction: {
+      service: req.service,
+      action: req.action,
+      payload: req.payload,
+    },
+    dryRunPreview:
+      dryRunJson.data?.preview ??
+      `Dry-run validated ${req.service}:${req.action} via localhost policy proxy.`,
+    riskClass: riskDecision.selectedChoice as RiskClass,
+    confidence: riskDecision.confidence,
+    status: "PENDING_APPROVAL",
+    createdAt: now,
+    resolvedAt: null,
+  };
+
+  deps.db.insertApproval(proposal);
+  const { plannedAction: _omit, ...publicApproval } = proposal;
+  const validated = ApprovalRecordSchema.parse(publicApproval);
+
+  deps.bus.emit({
+    type: "NIGHTSHIFT_PROPOSAL",
+    proposalId: validated.id,
+    title: validated.title,
+    rationale: validated.rationale,
+    skillId: validated.skillId,
+    riskClass: validated.riskClass,
+    confidence: validated.confidence ?? undefined,
+    status: validated.status,
+    timestamp: now,
+  });
+
+  return { ok: true, approval: validated };
 }

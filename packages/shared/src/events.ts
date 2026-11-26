@@ -77,6 +77,13 @@ export const TelemetryEventSchema = z.discriminatedUnion("type", [
     timestamp: z.string(),
   }),
   z.object({
+    type: z.literal("CHECKPOINT_CREATED"),
+    checkpointId: z.string(),
+    comment: z.string(),
+    source: z.enum(["sprite-env", "local-snapshot"]),
+    timestamp: z.string(),
+  }),
+  z.object({
     type: z.literal("RUN_COMPLETED"),
     runId: z.string(),
     success: z.boolean(),
