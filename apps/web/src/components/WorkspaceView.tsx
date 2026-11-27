@@ -126,8 +126,8 @@ export function WorkspaceView({
   if (!activeSkill) {
     return (
       <div className="h-full flex items-center justify-center p-8">
-        <div className="os-panel-elevated rounded-2xl p-8 max-w-md text-center space-y-4">
-          <h2 className="font-serif-display text-2xl text-[var(--ink-primary)]">
+        <div className="os-panel-elevated rounded-[24px] p-8 max-w-md text-center space-y-4">
+          <h2 className="font-serif-display text-3xl text-[var(--ink-primary)]">
             No panel selected
           </h2>
           <p className="text-xs text-[var(--ink-secondary)] leading-relaxed">
@@ -137,7 +137,7 @@ export function WorkspaceView({
           <button
             type="button"
             onClick={onBackHome}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] transition cursor-pointer"
+            className="inline-flex items-center gap-2 px-5 py-2 rounded-full text-xs font-semibold bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] transition cursor-pointer"
           >
             Return to Home
           </button>
@@ -158,12 +158,12 @@ export function WorkspaceView({
   const iframeKey = `${activeSkill.id}-${activeSkill.version}-${activeRunResult?.runId ?? "latest"}`;
 
   return (
-    <div className="h-full flex min-h-0 overflow-hidden">
-      {/* Main Studio Column */}
+    <div className="h-full flex min-h-0 overflow-hidden pt-1">
+      {/* Main Floating Glass Studio Column */}
       <div className="flex-1 min-w-0 flex flex-col min-h-0">
-        {/* Studio Toolbar */}
-        <div className="shrink-0 px-4 py-2.5 border-b border-[var(--border-hairline)] os-panel flex flex-wrap items-center justify-between gap-2.5">
-          {/* Left: Skill Pills + Version/Latency Caption */}
+        {/* Floating Studio Glass Pill Toolbar */}
+        <div className="shrink-0 mx-5 mt-1 mb-2.5 px-3.5 py-2 rounded-2xl os-panel flex flex-wrap items-center justify-between gap-2.5">
+          {/* Left: Skill Pills + Quiet Version/Latency Caption */}
           <div className="flex items-center gap-2.5 min-w-0 flex-wrap">
             <div className="flex items-center gap-1 max-w-full overflow-x-auto">
               {skills.map((skill) => {
@@ -175,8 +175,8 @@ export function WorkspaceView({
                     onClick={() => onSelectSkill(skill.id)}
                     className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium transition cursor-pointer whitespace-nowrap ${
                       selected
-                        ? "bg-[var(--os-surface-solid)] text-[var(--ink-primary)] border border-[var(--border-strong)] shadow-xs"
-                        : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] border border-transparent"
+                        ? "bg-white/90 text-[var(--ink-primary)] shadow-xs"
+                        : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-white/45"
                     }`}
                   >
                     <span>{skill.name}</span>
@@ -189,17 +189,15 @@ export function WorkspaceView({
             </div>
 
             {activeRunResult && (
-              <span className="hidden md:inline-flex items-center gap-1.5 text-[11px] font-mono text-[var(--ink-muted)] tabular-nums">
-                <span>
-                  {activeRunResult.cacheHit ? "Cached" : "Synthesized"} ·{" "}
-                  {activeRunResult.durationMs}ms
-                </span>
+              <span className="hidden md:inline-flex items-center text-[11px] font-mono text-[var(--ink-muted)] tabular-nums">
+                {activeRunResult.cacheHit ? "Cached" : "Synthesized"} ·{" "}
+                {activeRunResult.durationMs}ms
               </span>
             )}
           </div>
 
           {/* Center: Segmented View Switcher */}
-          <div className="flex items-center gap-0.5 p-0.5 rounded-full bg-[var(--os-surface-subtle)] border border-[var(--border-hairline)]">
+          <div className="flex items-center gap-0.5 p-0.5 rounded-full bg-white/45 border border-white/75">
             <SubTabBtn
               active={subView === "app"}
               onClick={() => setSubView("app")}
@@ -232,7 +230,7 @@ export function WorkspaceView({
               type="button"
               disabled={isRunning}
               onClick={() => void onRefreshSkill(activeSkill.id)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-[var(--os-surface-solid)] hover:bg-[var(--os-surface-subtle)] text-[var(--ink-primary)] border border-[var(--border-hairline)] transition cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-white/55 hover:bg-white/85 text-[var(--ink-primary)] border border-white/80 transition cursor-pointer disabled:opacity-50"
               title="Run live against connectors"
             >
               <RefreshCw
@@ -244,10 +242,10 @@ export function WorkspaceView({
             <button
               type="button"
               onClick={() => onSetEvolveComposerOpen(!evolveComposerOpen)}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition cursor-pointer ${
                 evolveComposerOpen
-                  ? "bg-[var(--accent)] text-[var(--accent-fg)] border-[var(--accent)]"
-                  : "bg-[var(--accent-tint)] hover:opacity-90 text-[var(--accent)] border-[var(--accent-border)]"
+                  ? "bg-[var(--accent)] text-[var(--accent-fg)]"
+                  : "bg-[var(--accent-tint)] hover:opacity-90 text-[var(--accent)]"
               }`}
             >
               <Wand2 className="h-3.5 w-3.5" />
@@ -259,8 +257,8 @@ export function WorkspaceView({
               onClick={onToggleFeed}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition cursor-pointer ${
                 feedOpen
-                  ? "bg-[var(--os-surface-solid)] text-[var(--ink-primary)] border-[var(--border-strong)]"
-                  : "bg-[var(--os-surface-subtle)] text-[var(--ink-secondary)] border-[var(--border-hairline)]"
+                  ? "bg-white/85 text-[var(--ink-primary)] border-white/90 shadow-xs"
+                  : "bg-white/45 text-[var(--ink-secondary)] border-white/70 hover:bg-white/70"
               }`}
               title="Toggle Handoff Timeline"
             >
@@ -277,18 +275,18 @@ export function WorkspaceView({
           </div>
         </div>
 
-        {/* Slide-down Evolution Sheet */}
+        {/* Floating Slide-down Evolution Sheet */}
         {evolveComposerOpen && (
           <form
             onSubmit={(e) => void handleEvolveSubmit(e)}
-            className="shrink-0 px-5 py-3.5 border-b border-[var(--border-hairline)] os-panel-elevated space-y-2.5 os-animate-in"
+            className="shrink-0 mx-5 mb-2.5 p-4 rounded-[22px] os-panel-elevated space-y-2.5 os-animate-in"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 text-xs">
                 <span className="font-semibold text-[var(--ink-primary)]">
                   Evolve {activeSkill.name} (v{activeSkill.version})
                 </span>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--os-surface-subtle)] border border-[var(--border-hairline)] text-[10px] font-mono text-[var(--ink-secondary)]">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/55 border border-white/80 text-[10px] font-mono text-[var(--ink-secondary)]">
                   <History className="h-3 w-3" />
                   Pre-edit checkpoint saved automatically
                 </span>
@@ -297,7 +295,7 @@ export function WorkspaceView({
                 type="button"
                 onClick={() => onSetEvolveComposerOpen(false)}
                 aria-label="Close evolve composer"
-                className="p-1 rounded-full hover:bg-[var(--os-surface-subtle)] text-[var(--ink-muted)] cursor-pointer"
+                className="p-1.5 rounded-full hover:bg-white/60 text-[var(--ink-muted)] cursor-pointer"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -309,7 +307,7 @@ export function WorkspaceView({
                   key={preset}
                   type="button"
                   onClick={() => setEvolveInstruction(preset)}
-                  className="px-2.5 py-1 rounded-full bg-[var(--os-surface-solid)] hover:bg-[var(--os-surface-subtle)] border border-[var(--border-hairline)] text-[11px] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition cursor-pointer"
+                  className="px-3 py-1 rounded-full bg-white/55 hover:bg-white/85 border border-white/80 text-[11px] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition cursor-pointer"
                 >
                   {preset}
                 </button>
@@ -322,12 +320,12 @@ export function WorkspaceView({
                 value={evolveInstruction}
                 onChange={(e) => setEvolveInstruction(e.target.value)}
                 placeholder="Describe how Darwin should refine the TypeScript logic or micro-app..."
-                className="flex-1 px-3.5 py-2 rounded-xl bg-[var(--os-surface-solid)] border border-[var(--border-hairline)] text-xs text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:border-[var(--accent-border)]"
+                className="flex-1 px-4 py-2 rounded-full bg-white/75 border border-white/90 text-xs text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:bg-white/95"
               />
               <button
                 type="submit"
                 disabled={isEvolving || isRunning || !evolveInstruction.trim()}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] transition cursor-pointer disabled:opacity-45"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] transition cursor-pointer disabled:opacity-45"
               >
                 {isEvolving ? "Evolving..." : "Apply Evolution"}
               </button>
@@ -335,8 +333,8 @@ export function WorkspaceView({
           </form>
         )}
 
-        {/* Sandboxed Panel / Code / JSON Body */}
-        <div className="flex-1 min-h-0 relative bg-[var(--os-base)]">
+        {/* Rounded Frosted-Glass Stage framing the Sandboxed Iframe / Code */}
+        <div className="flex-1 min-h-0 mx-5 mb-3 rounded-[22px] os-panel-elevated overflow-hidden relative">
           {subView === "app" && (
             <>
               {themedUiUrl ? (
@@ -381,12 +379,12 @@ export function WorkspaceView({
           )}
         </div>
 
-        {/* Bottom Follow-Up Bar */}
+        {/* Floating Rounded Glass Follow-Up Dock */}
         <form
           onSubmit={(e) => void handleFollowUpSubmit(e)}
-          className="shrink-0 px-4 py-2.5 border-t border-[var(--border-hairline)] os-panel flex items-center gap-2.5"
+          className="shrink-0 mx-5 mb-3.5 px-3 py-1.5 rounded-full os-panel-elevated flex items-center gap-2.5"
         >
-          <span className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full bg-[var(--os-surface-subtle)] border border-[var(--border-hairline)] text-[11px] font-mono text-[var(--ink-secondary)] shrink-0">
+          <span className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full bg-white/55 border border-white/80 text-[11px] font-mono text-[var(--ink-secondary)] shrink-0">
             {activeSkill.id}
           </span>
 
@@ -394,17 +392,17 @@ export function WorkspaceView({
             type="text"
             value={followUpPrompt}
             onChange={(e) => setFollowUpPrompt(e.target.value)}
-            placeholder={`Run follow-up query or synthesize another capability...`}
-            className="flex-1 px-3.5 py-1.5 rounded-full bg-[var(--os-surface-solid)] border border-[var(--border-hairline)] text-xs text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:border-[var(--accent-border)]"
+            placeholder="Run follow-up query or synthesize another capability..."
+            className="flex-1 px-2 py-1 bg-transparent text-xs text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none"
           />
 
           <button
             type="button"
             onClick={() => setForceGenesis((v) => !v)}
-            className={`px-3 py-1.5 rounded-full text-[11px] font-medium border transition cursor-pointer shrink-0 ${
+            className={`px-3 py-1 rounded-full text-[11px] font-medium transition cursor-pointer shrink-0 ${
               forceGenesis
-                ? "bg-[var(--accent-tint)] text-[var(--accent)] border-[var(--accent-border)]"
-                : "bg-[var(--os-surface-subtle)] text-[var(--ink-secondary)] border-[var(--border-hairline)]"
+                ? "bg-[var(--accent-tint)] text-[var(--accent)]"
+                : "bg-white/45 text-[var(--ink-secondary)] hover:bg-white/75"
             }`}
           >
             New skill
@@ -414,16 +412,16 @@ export function WorkspaceView({
             type="submit"
             disabled={isRunning || !followUpPrompt.trim()}
             aria-label="Send follow-up prompt"
-            className="h-8 w-8 rounded-full inline-flex items-center justify-center bg-[var(--ink-primary)] text-[var(--os-base)] transition cursor-pointer disabled:opacity-35 shrink-0"
+            className="h-8 w-8 rounded-full inline-flex items-center justify-center bg-[var(--ink-primary)] text-white transition cursor-pointer disabled:opacity-25 shrink-0"
           >
             <ArrowUp className="h-4 w-4" />
           </button>
         </form>
       </div>
 
-      {/* Collapsible 340px Right Handoff Timeline */}
+      {/* Collapsible Floating Glass Handoff Timeline */}
       {feedOpen && (
-        <aside className="hidden lg:flex w-[340px] shrink-0 h-full border-l border-[var(--border-hairline)] os-panel flex-col os-animate-drawer">
+        <aside className="hidden lg:flex w-[340px] shrink-0 mr-5 mt-1 mb-3.5 rounded-[22px] os-panel flex-col overflow-hidden os-animate-drawer">
           <div className="flex-1 min-h-0">
             <GenesisFeed events={events} />
           </div>
@@ -450,7 +448,7 @@ function SubTabBtn({
       onClick={onClick}
       className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium transition cursor-pointer ${
         active
-          ? "bg-[var(--os-surface-solid)] text-[var(--ink-primary)] shadow-xs"
+          ? "bg-white/90 text-[var(--ink-primary)] shadow-xs"
           : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
       }`}
     >
@@ -462,9 +460,9 @@ function SubTabBtn({
 
 function CodePane({ filename, content }: { filename: string; content: string }) {
   return (
-    <div className="h-full overflow-auto p-6 bg-[var(--os-base)]">
-      <div className="os-panel rounded-2xl overflow-hidden max-w-5xl mx-auto">
-        <div className="px-4 py-2.5 border-b border-[var(--border-hairline)] bg-[var(--os-surface-subtle)] flex items-center justify-between text-[11px] font-mono text-[var(--ink-secondary)]">
+    <div className="h-full overflow-auto p-5 bg-white/35">
+      <div className="rounded-2xl bg-white/70 border border-white/85 overflow-hidden shadow-xs">
+        <div className="px-4 py-2.5 border-b border-[var(--border-hairline)] bg-white/45 flex items-center justify-between text-[11px] font-mono text-[var(--ink-secondary)]">
           <span>{filename}</span>
           <span>{content.split("\n").length} lines</span>
         </div>

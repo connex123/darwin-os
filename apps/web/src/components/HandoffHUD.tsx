@@ -59,7 +59,7 @@ export function HandoffHUD({
 
   return (
     <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 max-w-[92vw] w-[600px] pointer-events-auto os-animate-in">
-      <div className="os-panel-elevated rounded-2xl px-4 py-3">
+      <div className="os-panel-elevated rounded-[24px] px-4 py-3">
         <div className="flex items-center justify-between gap-3 mb-2">
           <div className="flex items-center gap-2">
             <span
@@ -96,7 +96,7 @@ export function HandoffHUD({
               return (
                 <div
                   key={step.id}
-                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] transition"
+                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11px] transition"
                   style={
                     isCurrent
                       ? {
@@ -107,13 +107,13 @@ export function HandoffHUD({
                         }
                       : isDone
                         ? {
-                            backgroundColor: "var(--os-surface-subtle)",
-                            borderColor: "var(--border-hairline)",
+                            backgroundColor: "rgba(255,255,255,0.7)",
+                            borderColor: "rgba(255,255,255,0.9)",
                             color: "var(--ink-primary)",
                           }
                         : {
-                            backgroundColor: "var(--os-base)",
-                            borderColor: "var(--border-hairline)",
+                            backgroundColor: "rgba(255,255,255,0.35)",
+                            borderColor: "rgba(255,255,255,0.6)",
                             color: "var(--ink-muted)",
                           }
                   }
@@ -126,10 +126,9 @@ export function HandoffHUD({
           </div>
         ) : (
           <div
-            className="flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs mb-2"
+            className="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs mb-2"
             style={{
               backgroundColor: "var(--status-warn-bg)",
-              borderColor: "var(--status-warn-border)",
               color: "var(--status-warn)",
             }}
           >

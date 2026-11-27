@@ -149,7 +149,7 @@ export function buildUiPrompt(
       ? `\nPREVIOUS ui.html (preserve working structure/features while upgrading styling & fulfilling requirement):\n${existingUiHtml.slice(0, 6000)}\n`
       : "";
 
-  return `Build a single compact self-contained Hark Pro editorial HTML micro-app (<= 175 lines) supporting BOTH Atmospheric Daylight (light) and Twilight Slate (dark) themes via window.DARWIN_THEME.
+  return `Build a single compact self-contained minimalist Hark Pro frosted-glass HTML micro-app (<= 175 lines).
 
 SKILL:
 Name: ${manifest.name} (id: ${manifest.id}, v${manifest.version})
@@ -168,12 +168,9 @@ Return ONLY one XML block with NO markdown fences:
 
 DESIGN, INTERACTION & SECURITY RULES:
 1. Include Plus Jakarta Sans + IBM Plex Mono Google Fonts and Tailwind CSS CDN (<script src="https://cdn.tailwindcss.com"></script>).
-2. Read \`window.DARWIN_THEME\` (\`"dark"\` or \`"light"\`, default \`"light"\`) on load and set CSS custom properties on \`document.documentElement\`:
-   - Light Porcelain (default): \`--bg: #F8F7F4; --surface: #FFFFFF; --surface-muted: #F1EFEA; --ink: #12151C; --ink-2: #4B5565; --ink-3: #7A8494; --border: rgba(18,21,28,0.09); --accent: #2D4A77; --accent-fg: #FFFFFF; --danger: #B43C3C; --danger-bg: rgba(180,60,60,0.09);\`
-   - Dark Twilight (\`window.DARWIN_THEME === "dark"\`): \`--bg: #0D1119; --surface: #161D2B; --surface-muted: #1D2536; --ink: #F1F4F9; --ink-2: #B0BBCB; --ink-3: #7E8BA0; --border: rgba(255,255,255,0.09); --accent: #7FA4D6; --accent-fg: #0D1119; --danger: #E07A7A; --danger-bg: rgba(224,122,122,0.12);\`
-   Style body/cards using those CSS vars (\`background: var(--bg); color: var(--ink)\`). Zero neon glow, zero gradients, zero thick red left stripes, zero emojis inside buttons.
+2. Render an airy, whisper-quiet frosted-glass daylight interface (\`background: #F4F7FB\` with subtle translucent radial mist, frosted white panels \`rgba(255,255,255,0.72)\` + \`backdrop-filter: blur(20px)\`, white specular rim \`1px solid rgba(255,255,255,0.85)\`, hairline dividers \`rgba(17,24,39,0.07)\`, crisp ink \`#11141B\`, muted slate \`#768091\`, and restrained steel-blue accent \`#1F3D6B\`). Zero dark mode, zero thick left accent stripes, zero neon shadows, zero emojis in buttons.
 3. Read data EXCLUSIVELY from \`window.DARWIN_DATA\` (never fetch external APIs or \`./last-output.json\`). Guard empty arrays or missing properties cleanly.
-4. Render clean hairline KPI summary tiles + severity breakdown bar, tactile filter pills (All, High, Medium, Low) + search input, AI executive brief card, and high-craft item cards.
+4. Render a single unified translucent 3-column KPI strip divided by hairlines + compact severity breakdown bar, tactile filter pills (All, High, Medium, Low) + search input, concise AI executive brief card, and high-craft frosted item cards.
 5. BIDIRECTIONAL ACTION BRIDGE: On actionable cards, include a clean steel-blue pill button labeled \`Propose Fix Issue\` (no emoji!) that calls:
    window.parent.postMessage({
      type: "DARWIN_PROPOSE_ACTION",

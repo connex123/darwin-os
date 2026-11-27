@@ -267,7 +267,7 @@ export function CommandPalette({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl os-panel-elevated rounded-2xl overflow-hidden os-animate-in"
+        className="w-full max-w-xl os-panel-elevated rounded-[24px] overflow-hidden os-animate-in"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-3 px-4 py-3.5 border-b border-[var(--border-hairline)]">
@@ -284,7 +284,7 @@ export function CommandPalette({
             type="button"
             onClick={onClose}
             aria-label="Close command palette"
-            className="p-1.5 rounded-full hover:bg-[var(--os-surface-subtle)] text-[var(--ink-muted)] cursor-pointer"
+            className="p-1.5 rounded-full hover:bg-white/60 text-[var(--ink-muted)] cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -304,14 +304,14 @@ export function CommandPalette({
                   type="button"
                   onMouseEnter={() => setSelectedIndex(idx)}
                   onClick={item.action}
-                  className={`w-full px-3 py-2.5 rounded-xl flex items-center justify-between gap-3 text-left transition cursor-pointer ${
+                  className={`w-full px-3 py-2.5 rounded-2xl flex items-center justify-between gap-3 text-left transition cursor-pointer ${
                     active
-                      ? "bg-[var(--accent-tint)] border border-[var(--accent-border)] text-[var(--ink-primary)]"
-                      : "border border-transparent text-[var(--ink-primary)] hover:bg-[var(--os-surface-subtle)]"
+                      ? "bg-white/75 text-[var(--ink-primary)] shadow-xs"
+                      : "text-[var(--ink-primary)] hover:bg-white/45"
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="h-8 w-8 rounded-lg bg-[var(--os-surface-solid)] border border-[var(--border-hairline)] flex items-center justify-center shrink-0">
+                    <div className="h-8 w-8 rounded-xl bg-white/75 border border-white/90 flex items-center justify-center shrink-0">
                       {item.icon}
                     </div>
                     <div className="min-w-0">
@@ -339,7 +339,7 @@ export function CommandPalette({
           )}
         </div>
 
-        <div className="px-4 py-2 border-t border-[var(--border-hairline)] bg-[var(--os-surface-subtle)] flex items-center justify-between text-[10px] font-mono text-[var(--ink-muted)]">
+        <div className="px-4 py-2.5 border-t border-[var(--border-hairline)] bg-white/35 flex items-center justify-between text-[10px] font-mono text-[var(--ink-muted)]">
           <span>↑↓ Navigate · Enter Execute · Esc Close</span>
           <span>⌘K</span>
         </div>

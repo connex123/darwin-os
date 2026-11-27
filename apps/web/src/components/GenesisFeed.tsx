@@ -66,7 +66,7 @@ function EventRow({ event }: { event: TelemetryEvent }) {
   switch (event.type) {
     case "RUN_STARTED":
       return (
-        <div className="px-3 py-2 rounded-xl bg-[var(--os-surface-solid)] border border-[var(--border-hairline)] text-xs">
+        <div className="px-3 py-2 rounded-2xl bg-white/50 border border-white/75 text-xs">
           <div className="flex items-center justify-between text-[10px] font-mono text-[var(--ink-muted)]">
             <span className="font-semibold text-[var(--ink-primary)]">
               RUN_STARTED
@@ -82,7 +82,7 @@ function EventRow({ event }: { event: TelemetryEvent }) {
     case "MEMORY_QUERY": {
       const pct = Math.max(0, Math.min(100, Math.round(event.topScore * 100)));
       return (
-        <div className="px-3 py-2 rounded-xl bg-[var(--os-surface-solid)] border border-[var(--border-hairline)] text-xs">
+        <div className="px-3 py-2 rounded-2xl bg-white/50 border border-white/75 text-xs">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
               <Database className="h-3.5 w-3.5 text-[var(--accent)]" />
@@ -91,18 +91,16 @@ function EventRow({ event }: { event: TelemetryEvent }) {
               </span>
             </div>
             <span
-              className="px-2 py-0.5 rounded-full text-[10px] font-mono border"
+              className="px-2 py-0.5 rounded-full text-[10px] font-mono"
               style={
                 event.cacheHit
                   ? {
                       backgroundColor: "var(--status-ok-bg)",
                       color: "var(--status-ok)",
-                      borderColor: "var(--status-ok-border)",
                     }
                   : {
                       backgroundColor: "var(--accent-tint)",
                       color: "var(--accent)",
-                      borderColor: "var(--accent-border)",
                     }
               }
             >
@@ -112,7 +110,7 @@ function EventRow({ event }: { event: TelemetryEvent }) {
             </span>
           </div>
           <div className="mt-2 flex items-center gap-2">
-            <div className="flex-1 h-1.5 rounded-full bg-[var(--os-surface-subtle)] overflow-hidden">
+            <div className="flex-1 h-1.5 rounded-full bg-white/60 overflow-hidden">
               <div
                 className="h-full rounded-full"
                 style={{
@@ -131,21 +129,20 @@ function EventRow({ event }: { event: TelemetryEvent }) {
 
     case "ROUTER_DECISION":
       return (
-        <div className="px-3 py-2 rounded-xl bg-[var(--os-surface-solid)] border border-[var(--border-hairline)] text-xs">
+        <div className="px-3 py-2 rounded-2xl bg-white/50 border border-white/75 text-xs">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
               <Cpu className="h-3.5 w-3.5 text-[var(--accent)]" />
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-[var(--os-surface-subtle)] border border-[var(--border-hairline)] text-[var(--ink-primary)]">
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-white/65 border border-white/80 text-[var(--ink-primary)]">
                 {event.engine.toUpperCase()} · {event.modelName}
               </span>
             </div>
             {typeof event.confidence === "number" && (
               <span
-                className="font-mono text-[10px] px-1.5 py-0.5 rounded-full border tabular-nums"
+                className="font-mono text-[10px] px-1.5 py-0.5 rounded-full tabular-nums"
                 style={{
                   backgroundColor: "var(--status-ok-bg)",
                   color: "var(--status-ok)",
-                  borderColor: "var(--status-ok-border)",
                 }}
               >
                 p={event.confidence.toFixed(2)}
@@ -165,22 +162,19 @@ function EventRow({ event }: { event: TelemetryEvent }) {
         ? {
             backgroundColor: "var(--status-ok-bg)",
             color: "var(--status-ok)",
-            borderColor: "var(--status-ok-border)",
           }
         : isFailed
           ? {
               backgroundColor: "var(--status-err-bg)",
               color: "var(--status-err)",
-              borderColor: "var(--status-err-border)",
             }
           : {
               backgroundColor: "var(--accent-tint)",
               color: "var(--accent)",
-              borderColor: "var(--accent-border)",
             };
 
       return (
-        <div className="px-3 py-2 rounded-xl bg-[var(--os-surface-solid)] border border-[var(--border-hairline)] text-xs">
+        <div className="px-3 py-2 rounded-2xl bg-white/50 border border-white/75 text-xs">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
               {isRegister ? (
@@ -197,7 +191,7 @@ function EventRow({ event }: { event: TelemetryEvent }) {
                 <Code2 className="h-3.5 w-3.5 text-[var(--accent)]" />
               )}
               <span
-                className="px-2 py-0.5 rounded-full text-[10px] font-mono border"
+                className="px-2 py-0.5 rounded-full text-[10px] font-mono"
                 style={badgeStyle}
               >
                 {event.stage} #{event.attempt}
@@ -226,7 +220,7 @@ function EventRow({ event }: { event: TelemetryEvent }) {
             {event.message}
           </p>
           {expanded && event.codePreview && (
-            <pre className="mt-2 p-2.5 rounded-lg bg-[var(--os-code-bg)] border border-[var(--border-hairline)] text-[10px] font-mono text-[var(--ink-primary)] overflow-x-auto max-h-40">
+            <pre className="mt-2 p-2.5 rounded-xl bg-[var(--os-code-bg)] border border-white/75 text-[10px] font-mono text-[var(--ink-primary)] overflow-x-auto max-h-40">
               {event.codePreview}
             </pre>
           )}
@@ -252,7 +246,7 @@ function EventRow({ event }: { event: TelemetryEvent }) {
             };
 
       return (
-        <div className="px-2.5 py-1.5 rounded-lg bg-[var(--os-surface-solid)] border border-[var(--border-hairline)] flex items-center justify-between gap-2 text-[11px] font-mono">
+        <div className="px-2.5 py-1.5 rounded-xl bg-white/45 border border-white/70 flex items-center justify-between gap-2 text-[11px] font-mono">
           <div className="flex items-center gap-1.5 truncate">
             <Shield
               className="h-3 w-3 shrink-0"
@@ -282,11 +276,8 @@ function EventRow({ event }: { event: TelemetryEvent }) {
     case "SKILL_REGISTERED":
       return (
         <div
-          className="px-3 py-2 rounded-xl border text-xs flex items-center justify-between"
-          style={{
-            backgroundColor: "var(--status-ok-bg)",
-            borderColor: "var(--status-ok-border)",
-          }}
+          className="px-3 py-2 rounded-2xl text-xs flex items-center justify-between"
+          style={{ backgroundColor: "var(--status-ok-bg)" }}
         >
           <span
             className="font-medium"
@@ -302,7 +293,7 @@ function EventRow({ event }: { event: TelemetryEvent }) {
 
     case "UI_MOUNT":
       return (
-        <div className="px-3 py-2 rounded-xl bg-[var(--accent-tint)] border border-[var(--accent-border)] text-[11px] font-mono text-[var(--accent)]">
+        <div className="px-3 py-2 rounded-2xl bg-[var(--accent-tint)] text-[11px] font-mono text-[var(--accent)]">
           Mounted Panel: {event.title}
         </div>
       );
@@ -310,11 +301,8 @@ function EventRow({ event }: { event: TelemetryEvent }) {
     case "NIGHTSHIFT_PROPOSAL":
       return (
         <div
-          className="px-3 py-2 rounded-xl border text-xs flex items-center justify-between gap-2"
-          style={{
-            backgroundColor: "var(--status-warn-bg)",
-            borderColor: "var(--status-warn-border)",
-          }}
+          className="px-3 py-2 rounded-2xl text-xs flex items-center justify-between gap-2"
+          style={{ backgroundColor: "var(--status-warn-bg)" }}
         >
           <div className="flex items-center gap-1.5 truncate">
             <Moon
@@ -336,7 +324,7 @@ function EventRow({ event }: { event: TelemetryEvent }) {
 
     case "CHECKPOINT_CREATED":
       return (
-        <div className="px-3 py-2 rounded-xl bg-[var(--os-surface-solid)] border border-[var(--border-hairline)] text-xs flex items-center justify-between gap-2">
+        <div className="px-3 py-2 rounded-2xl bg-white/50 border border-white/75 text-xs flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 truncate">
             <History className="h-3.5 w-3.5 text-[var(--accent)] shrink-0" />
             <span className="text-[var(--ink-primary)] truncate">
@@ -352,17 +340,11 @@ function EventRow({ event }: { event: TelemetryEvent }) {
     case "RUN_COMPLETED":
       return (
         <div
-          className="px-3 py-2 rounded-xl border text-xs"
+          className="px-3 py-2 rounded-2xl text-xs"
           style={
             event.success
-              ? {
-                  backgroundColor: "var(--status-ok-bg)",
-                  borderColor: "var(--status-ok-border)",
-                }
-              : {
-                  backgroundColor: "var(--status-err-bg)",
-                  borderColor: "var(--status-err-border)",
-                }
+              ? { backgroundColor: "var(--status-ok-bg)" }
+              : { backgroundColor: "var(--status-err-bg)" }
           }
         >
           <div className="flex items-center justify-between font-mono text-[10px]">

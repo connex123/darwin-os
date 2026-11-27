@@ -35,8 +35,8 @@ export function TopologyView({
     (stats?.frontierCalls ?? 0);
 
   return (
-    <div className="h-full w-full p-5 flex flex-col lg:flex-row gap-4 overflow-hidden">
-      <div className="flex-1 min-w-0 min-h-0 rounded-2xl border border-[var(--border-hairline)] overflow-hidden relative shadow-xs">
+    <div className="h-full w-full px-5 pb-4 pt-1 flex flex-col lg:flex-row gap-4 overflow-hidden">
+      <div className="flex-1 min-w-0 min-h-0 rounded-[24px] os-panel overflow-hidden relative">
         <SkillGraph
           activeConnectors={activeConnectors}
           skills={skills}
@@ -47,20 +47,20 @@ export function TopologyView({
         />
       </div>
 
-      {/* Non-overlapping Docked Memory & Routing Card */}
-      <aside className="w-full lg:w-72 shrink-0 os-panel-elevated rounded-2xl p-4 flex flex-col justify-between gap-4">
+      {/* Non-overlapping Docked Frosted Glass Memory & Routing Card */}
+      <aside className="w-full lg:w-72 shrink-0 os-panel-elevated rounded-[24px] p-4 flex flex-col justify-between gap-4">
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-mono uppercase tracking-[0.12em] text-[var(--ink-muted)]">
               Memory &amp; Routing
             </span>
-            <span className="px-2 py-0.5 rounded-full bg-[var(--os-surface-subtle)] border border-[var(--border-hairline)] text-[10px] font-mono uppercase text-[var(--ink-secondary)]">
+            <span className="px-2 py-0.5 rounded-full bg-white/55 border border-white/80 text-[10px] font-mono uppercase text-[var(--ink-secondary)]">
               {activePhase}
             </span>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5">
-            <div className="p-3 rounded-xl bg-[var(--os-surface-solid)] border border-[var(--border-hairline)]">
+          <div className="grid grid-cols-2 rounded-2xl bg-white/45 border border-white/75 divide-x divide-[var(--border-hairline)] overflow-hidden">
+            <div className="p-3">
               <div className="flex items-center gap-1 text-[10px] font-mono text-[var(--ink-muted)]">
                 <Database className="h-3 w-3 text-[var(--accent)]" />
                 <span>Pinecone</span>
@@ -70,7 +70,7 @@ export function TopologyView({
               </div>
             </div>
 
-            <div className="p-3 rounded-xl bg-[var(--os-surface-solid)] border border-[var(--border-hairline)]">
+            <div className="p-3">
               <div className="flex items-center gap-1 text-[10px] font-mono text-[var(--ink-muted)]">
                 <Layers className="h-3 w-3 text-[var(--status-ok)]" />
                 <span>Panels</span>
@@ -81,7 +81,7 @@ export function TopologyView({
             </div>
           </div>
 
-          <div className="p-3 rounded-xl bg-[var(--os-surface-solid)] border border-[var(--border-hairline)] space-y-2 text-[11px] font-mono">
+          <div className="p-3.5 rounded-2xl bg-white/45 border border-white/75 space-y-2 text-[11px] font-mono">
             <div className="flex items-center justify-between text-[var(--ink-primary)]">
               <span className="inline-flex items-center gap-1.5 text-[var(--ink-secondary)]">
                 <Cpu className="h-3.5 w-3.5 text-[var(--accent)]" />
@@ -120,13 +120,13 @@ export function TopologyView({
         <button
           type="button"
           onClick={onOpenSecurity}
-          className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-[var(--os-surface-solid)] hover:bg-[var(--os-surface-subtle)] text-[var(--ink-primary)] border border-[var(--border-hairline)] transition cursor-pointer"
+          className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-full text-xs font-medium bg-white/60 hover:bg-white/90 text-[var(--ink-primary)] border border-white/85 transition cursor-pointer"
         >
           <ShieldCheck
             className="h-3.5 w-3.5"
             style={{ color: "var(--status-ok)" }}
           />
-          <span>Verify 0 VM Secrets</span>
+          <span>Verify 0 Secrets</span>
         </button>
       </aside>
     </div>

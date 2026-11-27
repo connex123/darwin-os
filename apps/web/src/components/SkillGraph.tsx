@@ -54,16 +54,23 @@ type SkillNodeData = {
   selected: boolean;
 };
 
+const glassNodeBase: React.CSSProperties = {
+  backgroundColor: "rgba(255, 255, 255, 0.74)",
+  backdropFilter: "blur(20px) saturate(170%)",
+  WebkitBackdropFilter: "blur(20px) saturate(170%)",
+  boxShadow:
+    "0 0 0 0.5px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 12px 28px -16px rgba(24, 42, 74, 0.16)",
+};
+
 function ConnectorNode({ data }: NodeProps<Node<ConnectorNodeData>>) {
   return (
     <div
-      className="w-[156px] px-3 py-2 rounded-xl border text-left transition-all duration-200"
+      className="w-[156px] px-3 py-2 rounded-2xl border text-left transition-all duration-200"
       style={{
-        backgroundColor: "var(--os-surface-solid)",
+        ...glassNodeBase,
         borderColor: data.pulsing
           ? "var(--accent)"
-          : "var(--border-hairline)",
-        boxShadow: "var(--shadow-panel)",
+          : "rgba(255, 255, 255, 0.85)",
       }}
     >
       <div className="flex items-center justify-between gap-1.5">
@@ -71,7 +78,7 @@ function ConnectorNode({ data }: NodeProps<Node<ConnectorNodeData>>) {
           {data.label}
         </span>
         <span
-          className="h-2 w-2 rounded-full shrink-0"
+          className="h-1.5 w-1.5 rounded-full shrink-0"
           style={{
             backgroundColor: data.pulsing
               ? "var(--accent)"
@@ -92,7 +99,7 @@ function ConnectorNode({ data }: NodeProps<Node<ConnectorNodeData>>) {
       <Handle
         type="source"
         position={Position.Right}
-        className="!bg-[var(--border-strong)] !border-[var(--os-surface-solid)] !w-2 !h-2"
+        className="!bg-[var(--border-strong)] !border-white !w-2 !h-2"
       />
     </div>
   );
@@ -111,17 +118,17 @@ function CoreNode({ data }: NodeProps<Node<CoreNodeData>>) {
 
   return (
     <div
-      className="w-[172px] px-3.5 py-3.5 rounded-2xl border text-center transition-all duration-200"
+      className="w-[172px] px-3.5 py-3.5 rounded-[20px] border text-center transition-all duration-200"
       style={{
-        backgroundColor: "var(--os-surface-solid)",
-        borderColor: active ? "var(--accent)" : "var(--border-strong)",
-        boxShadow: "var(--shadow-elevated)",
+        ...glassNodeBase,
+        backgroundColor: "rgba(255, 255, 255, 0.84)",
+        borderColor: active ? "var(--accent)" : "rgba(255, 255, 255, 0.92)",
       }}
     >
       <Handle
         type="target"
         position={Position.Left}
-        className="!bg-[var(--accent)] !border-[var(--os-surface-solid)] !w-2.5 !h-2.5"
+        className="!bg-[var(--accent)] !border-white !w-2.5 !h-2.5"
       />
       <div className="text-[10px] font-mono uppercase tracking-[0.14em] text-[var(--ink-muted)]">
         Fly Sprite VM
@@ -129,7 +136,7 @@ function CoreNode({ data }: NodeProps<Node<CoreNodeData>>) {
       <div className="text-xs font-semibold tracking-tight text-[var(--ink-primary)] mt-0.5">
         Darwin Core
       </div>
-      <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono bg-[var(--os-surface-subtle)] border border-[var(--border-hairline)] text-[var(--ink-secondary)]">
+      <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono bg-white/70 border border-white text-[var(--ink-secondary)]">
         <span
           className="h-1.5 w-1.5 rounded-full"
           style={{
@@ -141,7 +148,7 @@ function CoreNode({ data }: NodeProps<Node<CoreNodeData>>) {
       <Handle
         type="source"
         position={Position.Right}
-        className="!bg-[var(--accent)] !border-[var(--os-surface-solid)] !w-2.5 !h-2.5"
+        className="!bg-[var(--accent)] !border-white !w-2.5 !h-2.5"
       />
     </div>
   );
@@ -150,19 +157,18 @@ function CoreNode({ data }: NodeProps<Node<CoreNodeData>>) {
 function SkillNode({ data }: NodeProps<Node<SkillNodeData>>) {
   return (
     <div
-      className="w-[178px] px-3 py-2.5 rounded-xl border cursor-pointer transition-all duration-200"
+      className="w-[180px] px-3.5 py-2.5 rounded-2xl border cursor-pointer transition-all duration-200"
       style={{
-        backgroundColor: "var(--os-surface-solid)",
+        ...glassNodeBase,
         borderColor: data.selected
           ? "var(--accent)"
-          : "var(--border-hairline)",
-        boxShadow: "var(--shadow-panel)",
+          : "rgba(255, 255, 255, 0.85)",
       }}
     >
       <Handle
         type="target"
         position={Position.Left}
-        className="!bg-[var(--accent)] !border-[var(--os-surface-solid)] !w-2 !h-2"
+        className="!bg-[var(--accent)] !border-white !w-2 !h-2"
       />
       <div className="flex items-center justify-between gap-1.5">
         <span className="text-[11px] font-semibold text-[var(--ink-primary)] truncate">
@@ -170,11 +176,10 @@ function SkillNode({ data }: NodeProps<Node<SkillNodeData>>) {
         </span>
         {data.hasUI && (
           <span
-            className="px-1.5 py-0.5 rounded text-[9px] font-mono border"
+            className="px-1.5 py-0.5 rounded-full text-[9px] font-mono"
             style={{
               backgroundColor: "var(--accent-tint)",
               color: "var(--accent)",
-              borderColor: "var(--accent-border)",
             }}
           >
             UI
@@ -305,9 +310,9 @@ export function SkillGraph({
   ]);
 
   return (
-    <div className="h-full w-full relative bg-[var(--os-surface)]">
-      <div className="absolute top-3 left-3.5 z-10 pointer-events-none">
-        <span className="px-2.5 py-1 rounded-full text-[10px] font-mono uppercase tracking-[0.12em] bg-[var(--os-surface-solid)] border border-[var(--border-hairline)] text-[var(--ink-secondary)]">
+    <div className="h-full w-full relative bg-transparent">
+      <div className="absolute top-3.5 left-4 z-10 pointer-events-none">
+        <span className="os-glass-pill px-3 py-1 rounded-full text-[10px] font-mono uppercase tracking-[0.12em] text-[var(--ink-secondary)]">
           System Topology
         </span>
       </div>

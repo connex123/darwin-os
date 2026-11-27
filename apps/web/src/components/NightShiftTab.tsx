@@ -29,10 +29,10 @@ export function NightShiftTab({
   };
 
   return (
-    <div className="h-full overflow-y-auto px-6 md:px-8 py-7">
-      <div className="max-w-[960px] mx-auto space-y-6 os-animate-in">
-        {/* Briefing Header Card */}
-        <div className="p-5 rounded-2xl os-panel-elevated flex flex-wrap items-center justify-between gap-4">
+    <div className="h-full overflow-y-auto px-6 md:px-8 pt-4 pb-10">
+      <div className="max-w-[960px] mx-auto space-y-5 os-animate-in">
+        {/* Frosted Glass Briefing Header Card */}
+        <div className="p-5 rounded-[24px] os-panel-elevated flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1.5 max-w-xl">
             <div className="flex items-center gap-2">
               <Moon className="h-4 w-4 text-[var(--accent)]" />
@@ -64,7 +64,7 @@ export function NightShiftTab({
 
         {/* Proposals List */}
         {approvals.length === 0 ? (
-          <div className="p-10 rounded-2xl os-panel border-dashed text-center text-xs text-[var(--ink-muted)]">
+          <div className="p-10 rounded-[24px] os-panel text-center text-xs text-[var(--ink-muted)]">
             No Night Shift proposals queued yet. Click{" "}
             <span className="text-[var(--ink-primary)] font-medium">
               Run Night Shift Scan
@@ -79,7 +79,7 @@ export function NightShiftTab({
               return (
                 <div
                   key={item.id}
-                  className="p-5 rounded-2xl os-panel space-y-3"
+                  className="p-5 rounded-[24px] os-panel space-y-3"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="space-y-1">
@@ -88,11 +88,10 @@ export function NightShiftTab({
                           {item.title}
                         </span>
                         <span
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono border"
+                          className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono"
                           style={{
                             backgroundColor: "var(--status-warn-bg)",
                             color: "var(--status-warn)",
-                            borderColor: "var(--status-warn-border)",
                           }}
                         >
                           <ShieldAlert className="h-3 w-3" />
@@ -112,7 +111,7 @@ export function NightShiftTab({
                     <StatusBadge status={item.status} />
                   </div>
 
-                  <div className="p-3 rounded-xl bg-[var(--os-code-bg)] border border-[var(--border-hairline)] font-mono text-[11px] text-[var(--ink-secondary)]">
+                  <div className="p-3 rounded-xl bg-white/45 border border-white/75 font-mono text-[11px] text-[var(--ink-secondary)]">
                     <div className="text-[10px] uppercase tracking-wider text-[var(--ink-muted)] mb-1">
                       Dry-Run Policy Preview (X-Darwin-Dry-Run: true)
                     </div>
@@ -125,7 +124,7 @@ export function NightShiftTab({
                         type="button"
                         disabled={isBusy}
                         onClick={() => void handleAction(item.id, onReject)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-[var(--os-surface-subtle)] hover:bg-[var(--border-hairline)] text-[var(--ink-secondary)] border border-[var(--border-hairline)] transition cursor-pointer disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium bg-white/55 hover:bg-white/85 text-[var(--ink-secondary)] border border-white/80 transition cursor-pointer disabled:opacity-50"
                       >
                         <X className="h-3.5 w-3.5" />
                         <span>Dismiss</span>
@@ -134,7 +133,7 @@ export function NightShiftTab({
                         type="button"
                         disabled={isBusy}
                         onClick={() => void handleAction(item.id, onApprove)}
-                        className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl text-xs font-semibold bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] transition cursor-pointer disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] transition cursor-pointer disabled:opacity-50"
                       >
                         <Check className="h-3.5 w-3.5" />
                         <span>{isBusy ? "Executing..." : "Approve & Execute"}</span>
@@ -157,22 +156,19 @@ function StatusBadge({ status }: { status: ApprovalRecord["status"] }) {
       ? {
           backgroundColor: "var(--status-ok-bg)",
           color: "var(--status-ok)",
-          borderColor: "var(--status-ok-border)",
         }
       : status === "REJECTED"
         ? {
-            backgroundColor: "var(--os-surface-subtle)",
+            backgroundColor: "rgba(255,255,255,0.5)",
             color: "var(--ink-muted)",
-            borderColor: "var(--border-hairline)",
           }
         : {
             backgroundColor: "var(--status-warn-bg)",
             color: "var(--status-warn)",
-            borderColor: "var(--status-warn-border)",
           };
   return (
     <span
-      className="px-2.5 py-0.5 rounded-full text-[10px] font-mono border shrink-0"
+      className="px-2.5 py-0.5 rounded-full text-[10px] font-mono shrink-0"
       style={style}
     >
       {status}

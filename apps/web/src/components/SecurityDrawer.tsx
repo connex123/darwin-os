@@ -32,23 +32,20 @@ export function SecurityDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex justify-end p-3 backdrop-blur-xs"
       style={{ backgroundColor: "var(--scrim)" }}
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl h-full os-panel-elevated border-l border-[var(--border-hairline)] flex flex-col os-animate-drawer"
+        className="w-full max-w-2xl h-full os-panel-elevated rounded-[24px] flex flex-col overflow-hidden os-animate-drawer"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Drawer Header */}
         <div className="px-5 py-4 border-b border-[var(--border-hairline)] flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div
-              className="h-9 w-9 rounded-xl border flex items-center justify-center"
-              style={{
-                backgroundColor: "var(--status-ok-bg)",
-                borderColor: "var(--status-ok-border)",
-              }}
+              className="h-9 w-9 rounded-xl flex items-center justify-center"
+              style={{ backgroundColor: "var(--status-ok-bg)" }}
             >
               <ShieldCheck
                 className="h-4.5 w-4.5"
@@ -69,7 +66,7 @@ export function SecurityDrawer({
               type="button"
               onClick={() => void onRefresh()}
               aria-label="Refresh security audit"
-              className="p-2 rounded-full bg-[var(--os-surface-subtle)] hover:bg-[var(--border-hairline)] text-[var(--ink-secondary)] border border-[var(--border-hairline)] cursor-pointer"
+              className="p-2 rounded-full bg-white/55 hover:bg-white/85 text-[var(--ink-secondary)] border border-white/80 cursor-pointer"
               title="Refresh Audit"
             >
               <RefreshCw className="h-4 w-4" />
@@ -79,7 +76,7 @@ export function SecurityDrawer({
               onClick={onClose}
               aria-label="Close Security Audit"
               title="Close Security Audit (Esc)"
-              className="p-2 rounded-full bg-[var(--os-surface-subtle)] hover:bg-[var(--border-hairline)] text-[var(--ink-secondary)] border border-[var(--border-hairline)] cursor-pointer"
+              className="p-2 rounded-full bg-white/55 hover:bg-white/85 text-[var(--ink-secondary)] border border-white/80 cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>
@@ -90,11 +87,8 @@ export function SecurityDrawer({
         <div className="flex-1 overflow-y-auto p-5 space-y-5">
           {/* Proof Banner */}
           <div
-            className="p-4 rounded-2xl border flex items-center justify-between gap-4"
-            style={{
-              backgroundColor: "var(--status-ok-bg)",
-              borderColor: "var(--status-ok-border)",
-            }}
+            className="p-4 rounded-2xl flex items-center justify-between gap-4"
+            style={{ backgroundColor: "var(--status-ok-bg)" }}
           >
             <div>
               <div
@@ -115,11 +109,8 @@ export function SecurityDrawer({
               </div>
             </div>
             <span
-              className="px-2.5 py-1 rounded-full text-[11px] font-mono border shrink-0 bg-[var(--os-surface-solid)]"
-              style={{
-                color: "var(--status-ok)",
-                borderColor: "var(--status-ok-border)",
-              }}
+              className="px-2.5 py-1 rounded-full text-[11px] font-mono shrink-0 bg-white/75"
+              style={{ color: "var(--status-ok)" }}
             >
               VERIFIED CLEAN
             </span>
@@ -130,11 +121,11 @@ export function SecurityDrawer({
             <h3 className="text-[11px] font-mono uppercase tracking-[0.12em] text-[var(--ink-muted)]">
               Live process.env Variable Names Inside Sprite ({audit?.envVarNames.length ?? 0})
             </h3>
-            <div className="p-3 rounded-2xl bg-[var(--os-surface-solid)] border border-[var(--border-hairline)] flex flex-wrap gap-1.5">
+            <div className="p-3 rounded-2xl bg-white/48 border border-white/80 flex flex-wrap gap-1.5">
               {(audit?.envVarNames ?? []).map((name) => (
                 <span
                   key={name}
-                  className="px-2 py-0.5 rounded-md text-[11px] font-mono bg-[var(--os-surface-subtle)] border border-[var(--border-hairline)] text-[var(--ink-secondary)]"
+                  className="px-2 py-0.5 rounded-full text-[11px] font-mono bg-white/65 border border-white/85 text-[var(--ink-secondary)]"
                 >
                   {name}
                 </span>
@@ -147,10 +138,10 @@ export function SecurityDrawer({
             <h3 className="text-[11px] font-mono uppercase tracking-[0.12em] text-[var(--ink-muted)]">
               Recent Connector Audit Log ({audit?.recentAudits.length ?? 0})
             </h3>
-            <div className="rounded-2xl border border-[var(--border-hairline)] overflow-hidden bg-[var(--os-surface-solid)]">
+            <div className="rounded-2xl border border-white/80 overflow-hidden bg-white/48">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-[var(--border-hairline)] bg-[var(--os-surface-subtle)] text-[11px] font-mono text-[var(--ink-muted)]">
+                  <tr className="border-b border-[var(--border-hairline)] bg-white/40 text-[11px] font-mono text-[var(--ink-muted)]">
                     <th className="py-2.5 px-3">Service</th>
                     <th className="py-2.5 px-3">Action</th>
                     <th className="py-2.5 px-3">Status</th>
@@ -189,7 +180,7 @@ export function SecurityDrawer({
                       return (
                         <tr
                           key={`${row.createdAt}-${idx}`}
-                          className="hover:bg-[var(--os-surface-subtle)]"
+                          className="hover:bg-white/50"
                         >
                           <td className="py-2 px-3 font-medium text-[var(--ink-primary)]">
                             {row.service}

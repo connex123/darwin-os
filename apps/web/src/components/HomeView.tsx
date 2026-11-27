@@ -10,7 +10,6 @@ import {
   ArrowUp,
   ArrowUpRight,
   Check,
-  History,
   Layers,
   Moon,
   RefreshCw,
@@ -223,57 +222,52 @@ export function HomeView({
   const firstPending = pendingApprovals[0];
 
   return (
-    <div className="h-full overflow-y-auto px-6 md:px-8 py-7">
-      <div className="max-w-[1180px] mx-auto space-y-6 os-animate-in pb-8">
-        {/* Editorial Header */}
+    <div className="h-full overflow-y-auto px-6 md:px-8 pt-4 pb-10">
+      <div className="max-w-[1140px] mx-auto space-y-6 os-animate-in">
+        {/* Serene Editorial Greeting Row */}
         <header className="flex flex-wrap items-end justify-between gap-4">
-          <div className="space-y-1.5">
-            <div className="text-[11px] font-mono uppercase tracking-[0.14em] text-[var(--ink-muted)]">
-              Fly Sprite Personal OS · Zero VM Credentials
-            </div>
-            <h1 className="font-serif-display text-[44px] md:text-[52px] leading-[1.02] tracking-[-0.02em] text-[var(--ink-primary)]">
+          <div className="space-y-1">
+            <h1 className="font-serif-display text-[48px] md:text-[54px] leading-[1.01] tracking-[-0.02em] text-[var(--ink-primary)]">
               {greeting}
             </h1>
-            <p className="text-sm text-[var(--ink-secondary)]">
-              Living TypeScript panels on persistent <span className="font-mono text-xs">ext4</span> storage, semantic recall, and dry-run verified briefings.
+            <p className="text-[13px] text-[var(--ink-secondary)]">
+              Persistent Fly Sprite · {activeConnectors.length} live connectors · 0 VM secrets
+              {latestCheckpointId ? (
+                <>
+                  {" · "}
+                  <button
+                    type="button"
+                    onClick={onOpenTimeMachine}
+                    className="font-mono text-xs text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] underline-offset-4 hover:underline cursor-pointer"
+                  >
+                    Snapshot {latestCheckpointId}
+                  </button>
+                </>
+              ) : null}
             </p>
           </div>
 
-          <div className="flex items-center gap-3 flex-wrap">
-            <button
-              type="button"
-              onClick={onOpenTimeMachine}
-              className="inline-flex items-center gap-1.5 text-xs font-mono text-[var(--ink-muted)] hover:text-[var(--ink-primary)] transition cursor-pointer"
-            >
-              <History className="h-3.5 w-3.5" />
-              <span>
-                {activeConnectors.length} connectors ·{" "}
-                {latestCheckpointId ? `Snapshot ${latestCheckpointId}` : "ext4 ready"}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              disabled={isNightShiftRunning}
-              onClick={() => void onTriggerNightShift()}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-xs font-medium bg-[var(--os-surface-solid)] hover:bg-[var(--os-surface-subtle)] text-[var(--ink-primary)] border border-[var(--border-hairline)] shadow-xs transition cursor-pointer disabled:opacity-50"
-            >
-              <Moon
-                className={`h-3.5 w-3.5 text-[var(--accent)] ${
-                  isNightShiftRunning ? "animate-spin" : ""
-                }`}
-              />
-              <span>
-                {isNightShiftRunning ? "Sweeping..." : "Run Night Shift"}
-              </span>
-            </button>
-          </div>
+          <button
+            type="button"
+            disabled={isNightShiftRunning}
+            onClick={() => void onTriggerNightShift()}
+            className="os-glass-pill rounded-full px-4 py-2 inline-flex items-center gap-2 text-xs font-medium text-[var(--ink-primary)] hover:bg-white/75 transition cursor-pointer disabled:opacity-50"
+          >
+            <Moon
+              className={`h-3.5 w-3.5 text-[var(--accent)] ${
+                isNightShiftRunning ? "animate-spin" : ""
+              }`}
+            />
+            <span>
+              {isNightShiftRunning ? "Sweeping..." : "Night Shift"}
+            </span>
+          </button>
         </header>
 
-        {/* Sculpted Command Surface */}
+        {/* Floating Frosted Glass Command Capsule */}
         <form
           onSubmit={(e) => void handleSubmit(e)}
-          className="os-panel-elevated rounded-2xl p-4 focus-within:border-[var(--accent-border)] transition"
+          className="os-panel-elevated rounded-[26px] px-5 py-4 focus-within:bg-white/80 transition"
         >
           <textarea
             rows={2}
@@ -285,20 +279,20 @@ export function HomeView({
                 void handleSubmit();
               }
             }}
-            placeholder="Describe a capability to synthesize, inspect open GitHub drift against Box specs, or ask about an active panel..."
+            placeholder="Describe a capability to synthesize, inspect Box vs GitHub drift, or ask about an active panel..."
             className="w-full resize-none bg-transparent text-[15px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none leading-relaxed"
           />
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 mt-1 border-t border-[var(--border-hairline)]">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2.5 mt-1 border-t border-[var(--border-hairline)]">
             <div className="flex items-center gap-2 flex-wrap">
               {activeSkill && (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-[var(--accent-tint)] text-[var(--accent)] border border-[var(--accent-border)]">
-                  <span>Context: {activeSkill.name}</span>
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-[var(--accent-tint)] text-[var(--accent)]">
+                  <span>{activeSkill.name}</span>
                   <button
                     type="button"
                     onClick={onClearActiveContext}
                     aria-label="Clear active skill context"
-                    className="hover:opacity-75 cursor-pointer"
+                    className="hover:opacity-70 cursor-pointer"
                   >
                     <X className="h-3 w-3" />
                   </button>
@@ -308,89 +302,63 @@ export function HomeView({
               <button
                 type="button"
                 onClick={() => setForceGenesis((v) => !v)}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border transition cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium transition cursor-pointer ${
                   forceGenesis
-                    ? "bg-[var(--accent-tint)] text-[var(--accent)] border-[var(--accent-border)]"
-                    : "bg-[var(--os-surface-subtle)] text-[var(--ink-secondary)] border-[var(--border-hairline)] hover:text-[var(--ink-primary)]"
+                    ? "bg-[var(--accent-tint)] text-[var(--accent)]"
+                    : "bg-white/40 text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-white/65"
                 }`}
-                title="Bypass Pinecone recall and synthesize a brand new tool"
+                title="Bypass recall to synthesize a brand new skill"
               >
-                <span>New skill mode: {forceGenesis ? "On" : "Auto"}</span>
+                <span>New skill: {forceGenesis ? "On" : "Auto"}</span>
               </button>
             </div>
 
-            <div className="flex items-center gap-3">
-              <span className="hidden sm:inline text-[11px] font-mono text-[var(--ink-muted)]">
-                Enter to run · ⌘K
-              </span>
-
-              <button
-                type="submit"
-                disabled={isRunning || !prompt.trim()}
-                aria-label="Run command"
-                className="h-9 w-9 rounded-full bg-[var(--ink-primary)] text-[var(--os-base)] inline-flex items-center justify-center hover:opacity-85 transition cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed shrink-0"
-              >
-                {isRunning ? (
-                  <RefreshCw className="h-4 w-4 animate-spin" />
-                ) : (
-                  <ArrowUp className="h-4 w-4" />
-                )}
-              </button>
-            </div>
+            <button
+              type="submit"
+              disabled={isRunning || !prompt.trim()}
+              aria-label="Run command"
+              className="h-9 w-9 rounded-full bg-[var(--ink-primary)] text-white inline-flex items-center justify-center hover:opacity-85 transition cursor-pointer disabled:opacity-25 disabled:cursor-not-allowed shrink-0"
+            >
+              {isRunning ? (
+                <RefreshCw className="h-4 w-4 animate-spin" />
+              ) : (
+                <ArrowUp className="h-4 w-4" />
+              )}
+            </button>
           </div>
         </form>
 
-        {/* Asymmetric 12-Col Living Panels Grid */}
+        {/* De-Cluttered 12-Col Frosted Glass Desktop Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          {/* Left 7 Cols: Embedded Live Featured Panel & Installed Skills */}
+          {/* Left 7 Cols: Featured Living Panel */}
           <section className="lg:col-span-7 space-y-4">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-mono uppercase tracking-[0.12em] text-[var(--ink-muted)]">
-                Living Panels ({skills.length})
-              </span>
-              {featuredSkill && (
-                <button
-                  type="button"
-                  onClick={() => onOpenWorkspaceSkill(featuredSkill.id)}
-                  className="text-xs font-medium text-[var(--accent)] hover:underline cursor-pointer"
-                >
-                  Open full Studio →
-                </button>
-              )}
-            </div>
-
             {!featuredSkill ? (
-              <div className="os-panel rounded-2xl p-8 text-center space-y-2 border-dashed">
+              <div className="os-panel rounded-[24px] p-9 text-center space-y-2">
                 <Layers className="h-5 w-5 mx-auto text-[var(--ink-muted)]" />
                 <p className="text-sm font-medium text-[var(--ink-primary)]">
                   No installed panels yet
                 </p>
                 <p className="text-xs text-[var(--ink-secondary)] max-w-sm mx-auto leading-relaxed">
-                  Select a blueprint on the right or enter a task above to
-                  synthesize, verify, and pin your first permanent micro-app.
+                  Choose a blueprint on the right or ask Darwin above to
+                  synthesize and pin your first permanent micro-app.
                 </p>
               </div>
             ) : (
-              <div className="os-panel rounded-2xl p-5 space-y-4">
-                {/* Featured Panel Header */}
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="space-y-1 min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="text-base font-semibold tracking-tight text-[var(--ink-primary)]">
-                        {featuredSkill.name}
-                      </h2>
-                      <span className="font-mono text-[11px] text-[var(--ink-muted)]">
-                        v{featuredSkill.version}
+              <div className="os-panel rounded-[24px] p-5 space-y-4">
+                {/* Clean Minimal Panel Header */}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-baseline gap-2.5 min-w-0">
+                    <h2 className="text-[17px] font-semibold tracking-[-0.015em] text-[var(--ink-primary)] truncate">
+                      {featuredSkill.name}
+                    </h2>
+                    <span className="font-mono text-[11px] text-[var(--ink-muted)]">
+                      v{featuredSkill.version}
+                    </span>
+                    {featuredRun && (
+                      <span className="hidden sm:inline font-mono text-[11px] text-[var(--ink-muted)] tabular-nums">
+                        · {featuredRun.durationMs}ms
                       </span>
-                      {featuredRun && (
-                        <span className="font-mono text-[11px] text-[var(--ink-muted)] tabular-nums">
-                          · {featuredRun.durationMs}ms
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-xs text-[var(--ink-secondary)] leading-relaxed line-clamp-2">
-                      {featuredSkill.description}
-                    </p>
+                    )}
                   </div>
 
                   <div className="flex items-center gap-1.5 shrink-0">
@@ -398,15 +366,15 @@ export function HomeView({
                       type="button"
                       disabled={isRunning}
                       onClick={() => void onRefreshSkill(featuredSkill.id)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--os-surface-subtle)] hover:bg-[var(--border-hairline)] text-[var(--ink-primary)] border border-[var(--border-hairline)] transition cursor-pointer disabled:opacity-50"
                       title="Refresh live connector data"
+                      aria-label="Refresh panel"
+                      className="h-8 w-8 rounded-full inline-flex items-center justify-center bg-white/45 hover:bg-white/80 text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] border border-white/75 transition cursor-pointer disabled:opacity-45"
                     >
                       <RefreshCw
-                        className={`h-3 w-3 ${
+                        className={`h-3.5 w-3.5 ${
                           refreshingSkillId === featuredSkill.id ? "animate-spin" : ""
                         }`}
                       />
-                      <span>Refresh</span>
                     </button>
 
                     <button
@@ -414,17 +382,17 @@ export function HomeView({
                       onClick={() =>
                         onOpenWorkspaceSkill(featuredSkill.id, { openEvolve: true })
                       }
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--os-surface-subtle)] hover:bg-[var(--border-hairline)] text-[var(--ink-primary)] border border-[var(--border-hairline)] transition cursor-pointer"
                       title="Evolve this panel"
+                      aria-label="Evolve panel"
+                      className="h-8 w-8 rounded-full inline-flex items-center justify-center bg-white/45 hover:bg-white/80 text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] border border-white/75 transition cursor-pointer"
                     >
-                      <Wand2 className="h-3 w-3" />
-                      <span>Evolve</span>
+                      <Wand2 className="h-3.5 w-3.5" />
                     </button>
 
                     <button
                       type="button"
                       onClick={() => onOpenWorkspaceSkill(featuredSkill.id)}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] transition cursor-pointer"
+                      className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] transition cursor-pointer"
                     >
                       <span>Open</span>
                       <ArrowUpRight className="h-3.5 w-3.5" />
@@ -435,7 +403,8 @@ export function HomeView({
                         type="button"
                         onClick={() => setConfirmDeleteId(featuredSkill.id)}
                         aria-label={`Uninstall ${featuredSkill.name}`}
-                        className="p-1.5 rounded-lg text-[var(--ink-muted)] hover:text-[var(--status-err)] hover:bg-[var(--status-err-bg)] transition cursor-pointer"
+                        title="Uninstall panel"
+                        className="h-8 w-8 rounded-full inline-flex items-center justify-center text-[var(--ink-muted)] hover:text-[var(--status-err)] hover:bg-white/60 transition cursor-pointer"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -447,7 +416,7 @@ export function HomeView({
                             setConfirmDeleteId(null);
                             void onDeleteSkill(featuredSkill.id);
                           }}
-                          className="px-2 py-1 rounded-lg text-[11px] font-semibold bg-[var(--status-err-bg)] text-[var(--status-err)] border border-[var(--status-err-border)] cursor-pointer"
+                          className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[var(--status-err-bg)] text-[var(--status-err)] cursor-pointer"
                         >
                           Remove
                         </button>
@@ -464,85 +433,79 @@ export function HomeView({
                   </div>
                 </div>
 
-                {/* Live Embedded Panel Metrics & Findings */}
+                {/* Unified Translucent KPI Strip (1 clean glass strip divided by hairlines) */}
                 {featuredPreview &&
-                (featuredPreview.items.length > 0 ||
-                  featuredPreview.specsChecked !== undefined) ? (
-                  <div className="space-y-3 pt-1">
-                    {(featuredPreview.specsChecked !== undefined ||
-                      featuredPreview.issuesScanned !== undefined) && (
-                      <div className="grid grid-cols-3 gap-2.5">
-                        <MetricTile
-                          label="Specs Checked"
-                          value={String(featuredPreview.specsChecked ?? "—")}
-                        />
-                        <MetricTile
-                          label="Issues Scanned"
-                          value={String(featuredPreview.issuesScanned ?? "—")}
-                        />
-                        <MetricTile
-                          label="High Drift"
-                          value={String(
-                            featuredPreview.highCount ?? featuredPreview.items.length,
-                          )}
-                          tone={
-                            (featuredPreview.highCount ?? 0) > 0 ? "err" : "neutral"
-                          }
-                        />
-                      </div>
-                    )}
+                  (featuredPreview.specsChecked !== undefined ||
+                    featuredPreview.issuesScanned !== undefined) && (
+                    <div className="grid grid-cols-3 rounded-2xl bg-white/40 border border-white/70 divide-x divide-[var(--border-hairline)] overflow-hidden">
+                      <UnifiedStat
+                        label="Specs"
+                        value={String(featuredPreview.specsChecked ?? "—")}
+                      />
+                      <UnifiedStat
+                        label="Issues"
+                        value={String(featuredPreview.issuesScanned ?? "—")}
+                      />
+                      <UnifiedStat
+                        label="High Drift"
+                        value={String(
+                          featuredPreview.highCount ?? featuredPreview.items.length,
+                        )}
+                        tone={
+                          (featuredPreview.highCount ?? 0) > 0 ? "err" : "neutral"
+                        }
+                      />
+                    </div>
+                  )}
 
-                    {featuredPreview.items.length > 0 && (
-                      <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--os-surface-solid)] divide-y divide-[var(--border-hairline)] overflow-hidden">
-                        {featuredPreview.items.map((item, idx) => (
-                          <button
-                            key={`${item.specName}-${idx}`}
-                            type="button"
-                            onClick={() => onOpenWorkspaceSkill(featuredSkill.id)}
-                            className="w-full px-3.5 py-2.5 flex items-center justify-between gap-3 text-left hover:bg-[var(--os-surface-subtle)] transition cursor-pointer"
-                          >
-                            <div className="min-w-0">
-                              <div className="text-xs font-medium text-[var(--ink-primary)] truncate">
-                                {item.issueTitle}
-                              </div>
-                              <div className="text-[11px] font-mono text-[var(--ink-muted)] truncate">
-                                {item.specName}
-                                {item.issueNumber !== undefined
-                                  ? ` · #${item.issueNumber}`
-                                  : ""}
-                              </div>
-                            </div>
-                            <span
-                              className="px-2 py-0.5 rounded-full text-[10px] font-mono uppercase shrink-0 border"
-                              style={
-                                item.priority.toLowerCase() === "high"
-                                  ? {
-                                      backgroundColor: "var(--status-err-bg)",
-                                      color: "var(--status-err)",
-                                      borderColor: "var(--status-err-border)",
-                                    }
-                                  : {
-                                      backgroundColor: "var(--status-warn-bg)",
-                                      color: "var(--status-warn)",
-                                      borderColor: "var(--status-warn-border)",
-                                    }
-                              }
-                            >
-                              {item.priority}
-                            </span>
-                          </button>
-                        ))}
-                      </div>
-                    )}
+                {/* Translucent Hairline Drift Rows */}
+                {featuredPreview && featuredPreview.items.length > 0 ? (
+                  <div className="divide-y divide-[var(--border-hairline)]">
+                    {featuredPreview.items.map((item, idx) => (
+                      <button
+                        key={`${item.specName}-${idx}`}
+                        type="button"
+                        onClick={() => onOpenWorkspaceSkill(featuredSkill.id)}
+                        className="w-full py-3 px-2 -mx-2 rounded-xl flex items-center justify-between gap-3 text-left hover:bg-white/45 transition cursor-pointer"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-[13px] font-medium text-[var(--ink-primary)] truncate">
+                            {item.issueTitle}
+                          </div>
+                          <div className="text-[11px] font-mono text-[var(--ink-muted)] truncate">
+                            {item.specName}
+                            {item.issueNumber !== undefined
+                              ? ` · #${item.issueNumber}`
+                              : ""}
+                          </div>
+                        </div>
+                        <span
+                          className="px-2 py-0.5 rounded-full text-[10px] font-mono uppercase shrink-0"
+                          style={
+                            item.priority.toLowerCase() === "high"
+                              ? {
+                                  backgroundColor: "var(--status-err-bg)",
+                                  color: "var(--status-err)",
+                                }
+                              : {
+                                  backgroundColor: "var(--status-warn-bg)",
+                                  color: "var(--status-warn)",
+                                }
+                          }
+                        >
+                          {item.priority}
+                        </span>
+                      </button>
+                    ))}
                   </div>
                 ) : featuredRun ? (
-                  <div className="px-3.5 py-2.5 rounded-xl bg-[var(--os-surface-subtle)] border border-[var(--border-hairline)] text-xs text-[var(--ink-secondary)]">
+                  <p className="text-xs text-[var(--ink-secondary)]">
                     {featuredRun.summary}
-                  </div>
+                  </p>
                 ) : null}
 
-                {/* Subtle Metadata Footer */}
-                <div className="pt-2 border-t border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-[var(--ink-muted)]">
+                {/* Subtle Footer */}
+                <div className="pt-2.5 border-t border-[var(--border-hairline)] flex items-center justify-between gap-2 text-[11px] font-mono text-[var(--ink-muted)]">
                   <span>
                     {featuredSkill.requiredConnectors.join(" · ")} ·{" "}
                     {featuredSkill.usageCount} runs
@@ -550,9 +513,9 @@ export function HomeView({
                   <button
                     type="button"
                     onClick={() => onOpenWorkspaceSkill(featuredSkill.id)}
-                    className="text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition cursor-pointer"
+                    className="text-[var(--accent)] hover:underline cursor-pointer"
                   >
-                    Interactive panel &amp; Propose Fix →
+                    Studio →
                   </button>
                 </div>
               </div>
@@ -564,7 +527,7 @@ export function HomeView({
                 {secondarySkills.map((skill) => (
                   <div
                     key={skill.id}
-                    className="os-panel os-interactive rounded-2xl p-4 flex flex-col justify-between gap-3"
+                    className="os-panel os-interactive rounded-[22px] p-4 flex flex-col justify-between gap-3"
                   >
                     <div className="space-y-1">
                       <div className="flex items-center justify-between gap-2">
@@ -585,7 +548,7 @@ export function HomeView({
                         onClick={() => onOpenWorkspaceSkill(skill.id)}
                         className="text-xs font-semibold text-[var(--accent)] hover:underline cursor-pointer"
                       >
-                        Open Panel →
+                        Open →
                       </button>
                       <button
                         type="button"
@@ -602,117 +565,103 @@ export function HomeView({
             )}
           </section>
 
-          {/* Right 5 Cols: Proactive Briefing, Blueprints & Hardware Status */}
+          {/* Right 5 Cols: Proactive Briefing, Blueprints & Compact Sprites Strip */}
           <aside className="lg:col-span-5 space-y-4">
             {/* Proactive Briefing */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-mono uppercase tracking-[0.12em] text-[var(--ink-muted)]">
-                  Proactive Briefing
-                </span>
-                {pendingApprovals.length > 0 && (
+            {firstPending ? (
+              <div className="os-panel rounded-[24px] p-5 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono"
+                    style={{
+                      backgroundColor: "var(--status-warn-bg)",
+                      color: "var(--status-warn)",
+                    }}
+                  >
+                    <ShieldAlert className="h-3 w-3" />
+                    <span>
+                      {firstPending.riskClass}
+                      {typeof firstPending.confidence === "number"
+                        ? ` · p=${firstPending.confidence.toFixed(2)}`
+                        : ""}
+                    </span>
+                  </span>
                   <button
                     type="button"
                     onClick={onOpenNightShift}
-                    className="text-xs font-medium text-[var(--accent)] hover:underline cursor-pointer"
+                    className="text-[11px] font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] cursor-pointer"
                   >
-                    View all ({pendingApprovals.length}) →
+                    Briefing ({pendingApprovals.length}) →
                   </button>
-                )}
-              </div>
-
-              {firstPending ? (
-                <div className="os-panel rounded-2xl p-4 space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono border"
-                      style={{
-                        backgroundColor: "var(--status-warn-bg)",
-                        color: "var(--status-warn)",
-                        borderColor: "var(--status-warn-border)",
-                      }}
-                    >
-                      <ShieldAlert className="h-3 w-3" />
-                      <span>
-                        {firstPending.riskClass}
-                        {typeof firstPending.confidence === "number"
-                          ? ` · p=${firstPending.confidence.toFixed(2)}`
-                          : ""}
-                      </span>
-                    </span>
-                    <span className="text-[10px] font-mono uppercase text-[var(--ink-muted)]">
-                      Pending Review
-                    </span>
-                  </div>
-
-                  <div className="space-y-1">
-                    <h3 className="text-sm font-semibold text-[var(--ink-primary)] leading-snug">
-                      {firstPending.title}
-                    </h3>
-                    <p className="text-xs text-[var(--ink-secondary)] leading-relaxed line-clamp-3">
-                      {firstPending.rationale}
-                    </p>
-                  </div>
-
-                  <div className="px-3 py-2 rounded-xl bg-[var(--os-code-bg)] border border-[var(--border-hairline)] font-mono text-[11px] text-[var(--ink-secondary)] truncate">
-                    {firstPending.dryRunPreview}
-                  </div>
-
-                  <div className="flex items-center gap-2 pt-0.5">
-                    <button
-                      type="button"
-                      disabled={busyApprovalId === firstPending.id}
-                      onClick={() =>
-                        void handleApprovalAction(
-                          firstPending.id,
-                          onApproveProposal,
-                        )
-                      }
-                      className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] transition cursor-pointer disabled:opacity-50"
-                    >
-                      <Check className="h-3.5 w-3.5" />
-                      <span>Approve &amp; Execute</span>
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busyApprovalId === firstPending.id}
-                      onClick={() =>
-                        void handleApprovalAction(
-                          firstPending.id,
-                          onRejectProposal,
-                        )
-                      }
-                      className="px-3 py-2 rounded-xl text-xs font-medium bg-[var(--os-surface-subtle)] hover:bg-[var(--border-hairline)] text-[var(--ink-secondary)] border border-[var(--border-hairline)] transition cursor-pointer disabled:opacity-50"
-                    >
-                      Dismiss
-                    </button>
-                  </div>
                 </div>
-              ) : (
-                <div className="os-panel rounded-2xl p-4 flex items-center justify-between gap-3">
-                  <div className="space-y-0.5">
-                    <div className="text-xs font-semibold text-[var(--ink-primary)]">
-                      No pending briefings
-                    </div>
-                    <div className="text-[11px] text-[var(--ink-secondary)]">
-                      Trigger Night Shift to scan Box &amp; GitHub.
-                    </div>
-                  </div>
+
+                <div className="space-y-1">
+                  <h3 className="text-[14px] font-semibold text-[var(--ink-primary)] leading-snug">
+                    {firstPending.title}
+                  </h3>
+                  <p className="text-xs text-[var(--ink-secondary)] leading-relaxed line-clamp-2">
+                    {firstPending.rationale}
+                  </p>
+                </div>
+
+                <div className="px-3 py-2 rounded-xl bg-white/45 border border-white/70 font-mono text-[11px] text-[var(--ink-secondary)] truncate">
+                  {firstPending.dryRunPreview}
+                </div>
+
+                <div className="flex items-center gap-2 pt-0.5">
                   <button
                     type="button"
-                    disabled={isNightShiftRunning}
-                    onClick={() => void onTriggerNightShift()}
-                    className="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--os-surface-subtle)] hover:bg-[var(--border-hairline)] text-[var(--ink-primary)] border border-[var(--border-hairline)] cursor-pointer disabled:opacity-50"
+                    disabled={busyApprovalId === firstPending.id}
+                    onClick={() =>
+                      void handleApprovalAction(
+                        firstPending.id,
+                        onApproveProposal,
+                      )
+                    }
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] transition cursor-pointer disabled:opacity-50"
                   >
-                    Scan
+                    <Check className="h-3.5 w-3.5" />
+                    <span>Approve &amp; Execute</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busyApprovalId === firstPending.id}
+                    onClick={() =>
+                      void handleApprovalAction(
+                        firstPending.id,
+                        onRejectProposal,
+                      )
+                    }
+                    className="px-3.5 py-2 rounded-full text-xs font-medium bg-white/50 hover:bg-white/80 text-[var(--ink-secondary)] border border-white/75 transition cursor-pointer disabled:opacity-50"
+                  >
+                    Dismiss
                   </button>
                 </div>
-              )}
-            </div>
+              </div>
+            ) : (
+              <div className="os-panel rounded-[24px] p-4 flex items-center justify-between gap-3">
+                <div>
+                  <div className="text-xs font-semibold text-[var(--ink-primary)]">
+                    All briefings clear
+                  </div>
+                  <div className="text-[11px] text-[var(--ink-secondary)]">
+                    Run Night Shift to scan Box &amp; GitHub.
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={isNightShiftRunning}
+                  onClick={() => void onTriggerNightShift()}
+                  className="px-3.5 py-1.5 rounded-full text-xs font-medium bg-white/60 hover:bg-white/85 text-[var(--ink-primary)] border border-white/80 cursor-pointer disabled:opacity-50"
+                >
+                  Scan
+                </button>
+              </div>
+            )}
 
-            {/* Quick Blueprints (Clean Hairline Rows) */}
-            <div className="os-panel rounded-2xl overflow-hidden">
-              <div className="px-4 py-2.5 border-b border-[var(--border-hairline)] text-[11px] font-mono uppercase tracking-[0.12em] text-[var(--ink-muted)]">
+            {/* Quick Blueprints */}
+            <div className="os-panel rounded-[24px] overflow-hidden">
+              <div className="px-5 py-3 border-b border-[var(--border-hairline)] text-[11px] font-mono uppercase tracking-[0.12em] text-[var(--ink-muted)]">
                 Quick Blueprints
               </div>
               <div className="divide-y divide-[var(--border-hairline)]">
@@ -724,7 +673,7 @@ export function HomeView({
                     onClick={() =>
                       void onSubmitPrompt(bp.prompt, { useActiveContext: false })
                     }
-                    className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-[var(--os-surface-subtle)] transition cursor-pointer disabled:opacity-50"
+                    className="w-full px-5 py-3 flex items-center justify-between gap-3 text-left hover:bg-white/45 transition cursor-pointer disabled:opacity-50"
                   >
                     <div className="min-w-0">
                       <div className="text-xs font-semibold text-[var(--ink-primary)]">
@@ -740,38 +689,34 @@ export function HomeView({
               </div>
             </div>
 
-            {/* Fly Sprite Connectors & Runtime Readout */}
-            <div className="os-panel rounded-2xl p-4 space-y-3">
-              <div className="flex items-center justify-between text-[11px] font-mono">
-                <span className="uppercase tracking-[0.12em] text-[var(--ink-muted)]">
-                  Sprites Gateway
-                </span>
-                <span className="text-[var(--ink-secondary)]">
-                  {stats?.pineconeVectors ?? 0} vectors · {totalModelCalls} calls
-                </span>
-              </div>
-
-              <div className="flex flex-wrap gap-1.5">
+            {/* Compact Sprites Gateway Glass Strip */}
+            <div className="os-panel rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-[var(--ink-secondary)]">
+              <div className="flex flex-wrap items-center gap-3">
                 {activeConnectors.map((conn) => {
                   const active = Boolean(activeConnectorPulses[conn]);
                   return (
                     <span
                       key={conn}
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono border transition ${
-                        active
-                          ? "bg-[var(--accent-tint)] border-[var(--accent-border)] text-[var(--ink-primary)]"
-                          : "bg-[var(--os-surface-solid)] border-[var(--border-hairline)] text-[var(--ink-secondary)]"
+                      className={`inline-flex items-center gap-1.5 transition ${
+                        active ? "text-[var(--ink-primary)] font-medium" : ""
                       }`}
                     >
                       <span
                         className="h-1.5 w-1.5 rounded-full shrink-0"
-                        style={{ backgroundColor: "var(--status-ok)" }}
+                        style={{
+                          backgroundColor: active
+                            ? "var(--accent)"
+                            : "var(--status-ok)",
+                        }}
                       />
                       <span>{conn}</span>
                     </span>
                   );
                 })}
               </div>
+              <span className="text-[10px] text-[var(--ink-muted)] tabular-nums">
+                {stats?.pineconeVectors ?? 0} vec · {totalModelCalls} calls
+              </span>
             </div>
           </aside>
         </div>
@@ -780,7 +725,7 @@ export function HomeView({
   );
 }
 
-function MetricTile({
+function UnifiedStat({
   label,
   value,
   tone = "neutral",
@@ -790,12 +735,12 @@ function MetricTile({
   tone?: "neutral" | "err";
 }) {
   return (
-    <div className="px-3 py-2.5 rounded-xl bg-[var(--os-surface-solid)] border border-[var(--border-hairline)]">
+    <div className="px-4 py-3">
       <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--ink-muted)]">
         {label}
       </div>
       <div
-        className="mt-0.5 text-lg font-semibold font-mono tabular-nums"
+        className="mt-0.5 text-xl font-semibold font-mono tabular-nums"
         style={{
           color: tone === "err" ? "var(--status-err)" : "var(--ink-primary)",
         }}

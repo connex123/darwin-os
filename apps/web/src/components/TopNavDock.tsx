@@ -35,9 +35,9 @@ export function TopNavDock({
   onOpenCommandPalette,
 }: TopNavDockProps) {
   return (
-    <header className="h-[60px] shrink-0 px-4 md:px-6 border-b border-[var(--border-hairline)] os-panel flex items-center justify-between gap-2.5 flex-nowrap whitespace-nowrap z-30">
-      {/* Left: Bespoke Geometric Emblem, Wordmark, Quiet Live Indicator */}
-      <div className="flex items-center gap-2.5 min-w-0">
+    <header className="h-[68px] shrink-0 px-5 md:px-7 flex items-center justify-between gap-3 flex-nowrap whitespace-nowrap z-30">
+      {/* Left Floating Island: Geometric Monogram + Wordmark + Quiet Live Indicator */}
+      <div className="os-glass-pill rounded-full pl-3 pr-3.5 py-1.5 inline-flex items-center gap-2.5 min-w-0">
         <button
           type="button"
           onClick={() => onSelectTab("home")}
@@ -45,8 +45,8 @@ export function TopNavDock({
           title="Darwin OS Home"
         >
           <svg
-            width="22"
-            height="22"
+            width="19"
+            height="19"
             viewBox="0 0 24 24"
             fill="none"
             aria-hidden="true"
@@ -64,14 +64,16 @@ export function TopNavDock({
             />
             <circle cx="12" cy="12" r="2.1" fill="currentColor" />
           </svg>
-          <span className="text-[15px] font-semibold tracking-[-0.02em]">
+          <span className="text-[14px] font-semibold tracking-[-0.02em]">
             Darwin
           </span>
         </button>
 
+        <span className="hidden sm:block h-3.5 w-px bg-[var(--border-hairline)]" />
+
         <span
           title={`Live Fly Sprite: ${spriteHost}`}
-          className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono bg-[var(--os-surface-subtle)] border border-[var(--border-hairline)] text-[var(--ink-secondary)]"
+          className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-mono text-[var(--ink-secondary)]"
         >
           <span
             className="h-1.5 w-1.5 rounded-full shrink-0"
@@ -83,10 +85,10 @@ export function TopNavDock({
         </span>
       </div>
 
-      {/* Center: Tactile Segmented Space Switcher */}
+      {/* Center Floating Island: Segmented Glass Navigation */}
       <nav
         aria-label="Primary Spaces"
-        className="inline-flex items-center gap-1 p-1 rounded-full bg-[var(--os-surface-subtle)] border border-[var(--border-hairline)]"
+        className="os-glass-pill inline-flex items-center gap-1 p-1 rounded-full"
       >
         {NAV_ITEMS.map((item) => {
           const active = activeTab === item.id;
@@ -103,10 +105,10 @@ export function TopNavDock({
               type="button"
               onClick={() => onSelectTab(item.id)}
               aria-current={active ? "page" : undefined}
-              className={`inline-flex items-center gap-1.5 px-3 md:px-3.5 py-1.5 rounded-full text-xs font-medium transition cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium transition cursor-pointer ${
                 active
-                  ? "bg-[var(--os-surface-solid)] text-[var(--ink-primary)] border border-[var(--border-hairline)] shadow-xs"
-                  : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] border border-transparent"
+                  ? "bg-white/90 text-[var(--ink-primary)] shadow-xs"
+                  : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-white/40"
               }`}
             >
               <span>{item.label}</span>
@@ -133,29 +135,31 @@ export function TopNavDock({
         })}
       </nav>
 
-      {/* Right: Restrained Utility Triggers */}
-      <div className="flex items-center gap-1.5 shrink-0">
+      {/* Right Floating Island: 0 Secrets | Snapshots | ⌘K */}
+      <div className="os-glass-pill rounded-full px-1.5 py-1 inline-flex items-center gap-0.5 shrink-0">
         <button
           type="button"
           onClick={onOpenSecurity}
           title="Zero-Credentials VM Security Audit"
-          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-medium bg-[var(--os-surface-solid)] hover:bg-[var(--os-surface-subtle)] text-[var(--ink-secondary)] border border-[var(--border-hairline)] transition cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-white/55 transition cursor-pointer"
         >
           <ShieldCheck
             className="h-3.5 w-3.5 shrink-0"
             style={{ color: "var(--status-ok)" }}
           />
-          <span className="hidden md:inline font-mono">0 VM Secrets</span>
+          <span className="hidden md:inline font-mono">0 Secrets</span>
         </button>
+
+        <span className="h-3.5 w-px bg-[var(--border-hairline)]" />
 
         <button
           type="button"
           onClick={onOpenTimeMachine}
-          title="Fly Sprite Time Machine Checkpoints"
-          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-medium bg-[var(--os-surface-solid)] hover:bg-[var(--os-surface-subtle)] text-[var(--ink-secondary)] border border-[var(--border-hairline)] transition cursor-pointer"
+          title="Fly Sprite Time Machine Snapshots"
+          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-white/55 transition cursor-pointer"
         >
           <History className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
-          <span className="hidden md:inline">Time Machine</span>
+          <span className="hidden md:inline">Snapshots</span>
           {checkpointsCount > 0 && (
             <span className="font-mono text-[10px] text-[var(--ink-muted)]">
               {checkpointsCount}
@@ -163,12 +167,14 @@ export function TopNavDock({
           )}
         </button>
 
+        <span className="h-3.5 w-px bg-[var(--border-hairline)]" />
+
         <button
           type="button"
           onClick={onOpenCommandPalette}
           title="Command Palette (Ctrl/Cmd + K)"
           aria-label="Open Command Palette"
-          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[11px] font-mono bg-[var(--os-surface-solid)] hover:bg-[var(--os-surface-subtle)] text-[var(--ink-secondary)] border border-[var(--border-hairline)] transition cursor-pointer"
+          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-mono text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-white/55 transition cursor-pointer"
         >
           <Command className="h-3 w-3" />
           <span>K</span>
