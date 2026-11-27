@@ -1,109 +1,212 @@
 @import "tailwindcss";
 @import "@xyflow/react/dist/style.css";
 
+/* ============================================================================
+   DARWIN OS · Hark Pro / Apple Industrial Design Token System
+   Default: Atmospheric Daylight Porcelain | Optional: Twilight Slate Dark
+   ============================================================================ */
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --os-base: #f6f5f1;
+  --os-sky-top: #dce6f4;
+  --os-sky-mid: #edf1f6;
+  --os-surface: rgba(255, 255, 255, 0.82);
+  --os-surface-elevated: rgba(255, 255, 255, 0.94);
+  --os-surface-solid: #ffffff;
+  --os-surface-subtle: #efede8;
+  --os-code-bg: #f1efe9;
+
+  --ink-primary: #12151c;
+  --ink-secondary: #4b5565;
+  --ink-muted: #7c8594;
+
+  --border-hairline: rgba(18, 21, 28, 0.09);
+  --border-strong: rgba(18, 21, 28, 0.16);
+
+  --accent: #2d4a77;
+  --accent-hover: #233c62;
+  --accent-tint: rgba(45, 74, 119, 0.1);
+  --accent-border: rgba(45, 74, 119, 0.24);
+  --accent-fg: #ffffff;
+
+  --status-ok: #3a7d5c;
+  --status-ok-bg: rgba(58, 125, 92, 0.1);
+  --status-ok-border: rgba(58, 125, 92, 0.24);
+
+  --status-warn: #a66b28;
+  --status-warn-bg: rgba(166, 107, 40, 0.1);
+  --status-warn-border: rgba(166, 107, 40, 0.24);
+
+  --status-err: #b43c3c;
+  --status-err-bg: rgba(180, 60, 60, 0.09);
+  --status-err-border: rgba(180, 60, 60, 0.24);
+
+  --shadow-panel:
+    0 1px 2px rgba(18, 21, 28, 0.04),
+    0 12px 32px -12px rgba(24, 34, 54, 0.08);
+  --shadow-elevated:
+    0 2px 6px rgba(18, 21, 28, 0.05),
+    0 24px 56px -16px rgba(20, 32, 56, 0.14);
+
+  --flow-edge: rgba(18, 21, 28, 0.18);
+  --flow-dots: rgba(18, 21, 28, 0.1);
+  --scrim: rgba(18, 21, 28, 0.28);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --os-base: #0d1119;
+  --os-sky-top: #1a2740;
+  --os-sky-mid: #121a2a;
+  --os-surface: rgba(22, 29, 43, 0.78);
+  --os-surface-elevated: rgba(26, 34, 50, 0.94);
+  --os-surface-solid: #161d2b;
+  --os-surface-subtle: #1d2638;
+  --os-code-bg: #101520;
+
+  --ink-primary: #f1f4f9;
+  --ink-secondary: #adb8ca;
+  --ink-muted: #77849a;
+
+  --border-hairline: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.16);
+
+  --accent: #7fa4d6;
+  --accent-hover: #96b6e0;
+  --accent-tint: rgba(127, 164, 214, 0.14);
+  --accent-border: rgba(127, 164, 214, 0.28);
+  --accent-fg: #0d1119;
+
+  --status-ok: #6cb38d;
+  --status-ok-bg: rgba(108, 179, 141, 0.13);
+  --status-ok-border: rgba(108, 179, 141, 0.28);
+
+  --status-warn: #d8a25e;
+  --status-warn-bg: rgba(216, 162, 94, 0.13);
+  --status-warn-border: rgba(216, 162, 94, 0.28);
+
+  --status-err: #e07a7a;
+  --status-err-bg: rgba(224, 122, 122, 0.13);
+  --status-err-border: rgba(224, 122, 122, 0.28);
+
+  --shadow-panel:
+    0 1px 2px rgba(0, 0, 0, 0.25),
+    0 14px 36px -14px rgba(0, 0, 0, 0.52);
+  --shadow-elevated:
+    0 4px 12px rgba(0, 0, 0, 0.35),
+    0 28px 64px -16px rgba(0, 0, 0, 0.68);
+
+  --flow-edge: rgba(255, 255, 255, 0.16);
+  --flow-dots: rgba(255, 255, 255, 0.08);
+  --scrim: rgba(4, 7, 12, 0.56);
+}
+
 @layer base {
-  body {
-    font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
-    background-color: #06070a;
-    color: #f4f4f5;
+  html,
+  body,
+  #root {
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    background-color: var(--os-base);
+    color: var(--ink-primary);
+    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
-  code, pre, .font-mono {
-    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  code,
+  pre,
+  .font-mono {
+    font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  }
+
+  ::selection {
+    background-color: var(--accent-tint);
+    color: var(--ink-primary);
   }
 }
 
-/* Hark-inspired Obsidian Spatial OS canvas & frosted glass surfaces */
-.darwin-ambient-canvas {
-  background-color: #06070a;
+.font-serif-display {
+  font-family: "Instrument Serif", Georgia, "Times New Roman", serif;
+}
+
+/* Soft sky/paper atmospheric horizon */
+.os-atmosphere {
+  background-color: var(--os-base);
   background-image:
-    radial-gradient(62% 52% at 50% -10%, rgba(16, 185, 129, 0.14) 0%, rgba(16, 185, 129, 0.03) 48%, transparent 78%),
-    radial-gradient(45% 40% at 88% 12%, rgba(56, 189, 248, 0.08) 0%, transparent 70%),
-    radial-gradient(40% 35% at 12% 85%, rgba(139, 92, 246, 0.07) 0%, transparent 72%);
-  background-attachment: fixed;
+    radial-gradient(75% 48% at 50% -10%, var(--os-sky-top) 0%, var(--os-sky-mid) 44%, transparent 78%);
+  transition: background-color 220ms ease;
 }
 
-.darwin-glass {
-  background: rgba(15, 17, 23, 0.68);
-  backdrop-filter: blur(20px) saturate(150%);
-  -webkit-backdrop-filter: blur(20px) saturate(150%);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.06),
-    0 12px 32px -12px rgba(0, 0, 0, 0.65);
+.os-panel {
+  background: var(--os-surface);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-panel);
 }
 
-.darwin-glass-elevated {
-  background: rgba(18, 21, 29, 0.84);
-  backdrop-filter: blur(24px) saturate(165%);
-  -webkit-backdrop-filter: blur(24px) saturate(165%);
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.09),
-    0 24px 60px -16px rgba(0, 0, 0, 0.8);
+.os-panel-elevated {
+  background: var(--os-surface-elevated);
+  backdrop-filter: blur(24px) saturate(150%);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-elevated);
 }
 
-.darwin-card-hover {
-  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 180ms ease,
-    box-shadow 180ms ease,
-    background-color 180ms ease;
+.os-interactive {
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    background-color 160ms ease;
 }
 
-.darwin-card-hover:hover {
-  transform: translateY(-2px);
-  border-color: rgba(16, 185, 129, 0.32);
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.1),
-    0 18px 40px -14px rgba(0, 0, 0, 0.78),
-    0 0 28px -12px rgba(16, 185, 129, 0.28);
+.os-interactive:hover {
+  border-color: var(--border-strong);
 }
 
-/* Custom sleek obsidian scrollbars */
+/* Subtle themed scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #06070a;
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--border-strong);
   border-radius: 9999px;
 }
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.22);
-}
 
-/* React Flow dark theme adjustments */
+/* React Flow theme integration */
 .react-flow__attribution {
   display: none !important;
 }
+.react-flow__controls {
+  border-radius: 12px !important;
+  overflow: hidden !important;
+  border: 1px solid var(--border-hairline) !important;
+  box-shadow: var(--shadow-panel) !important;
+}
 .react-flow__controls-button {
-  background: rgba(18, 21, 29, 0.9) !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
-  color: #a1a1aa !important;
+  background: var(--os-surface-solid) !important;
+  border-bottom: 1px solid var(--border-hairline) !important;
+  color: var(--ink-secondary) !important;
 }
 .react-flow__controls-button:hover {
-  background: rgba(39, 43, 56, 0.95) !important;
-  color: #f4f4f5 !important;
+  background: var(--os-surface-subtle) !important;
+  color: var(--ink-primary) !important;
 }
 
-@keyframes darwinPulse {
-  0%, 100% {
-    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.35);
-  }
-  50% {
-    box-shadow: 0 0 22px 4px rgba(16, 185, 129, 0.25);
-  }
-}
-
-@keyframes darwinFadeSlideUp {
+@keyframes osEnter {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -111,7 +214,7 @@
   }
 }
 
-@keyframes darwinSlideInRight {
+@keyframes osDrawerIn {
   from {
     opacity: 0;
     transform: translateX(14px);
@@ -122,14 +225,10 @@
   }
 }
 
-.darwin-glow-emerald {
-  animation: darwinPulse 2s ease-in-out infinite;
+.os-animate-in {
+  animation: osEnter 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.darwin-animate-in {
-  animation: darwinFadeSlideUp 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.darwin-animate-drawer {
-  animation: darwinSlideInRight 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+.os-animate-drawer {
+  animation: osDrawerIn 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }

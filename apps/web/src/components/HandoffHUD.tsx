@@ -13,7 +13,7 @@ const GENESIS_STEPS = [
   { id: "recall", label: "Recall", icon: Database },
   { id: "route", label: "Route", icon: Cpu },
   { id: "synth", label: "Synthesize", icon: Sparkles },
-  { id: "verify", label: "Verify & Mount", icon: Check },
+  { id: "verify", label: "Mount", icon: Check },
 ] as const;
 
 export function HandoffHUD({
@@ -30,7 +30,7 @@ export function HandoffHUD({
   let statusLine = isNightShiftRunning
     ? "Reading Box specs & GitHub issues via Sprites Connectors..."
     : isEvolving
-      ? "Capturing pre-evolution checkpoint & evolving skill..."
+      ? "Saving Fly Sprite checkpoint & evolving panel..."
       : "Querying Pinecone semantic memory...";
 
   if (isNightShiftRunning) {
@@ -39,39 +39,39 @@ export function HandoffHUD({
     if (latest.type === "MEMORY_QUERY") {
       stepIndex = 0;
       statusLine = latest.cacheHit
-        ? `Cache hit (${latest.matchedSkillId ?? "skill"}) · executing zero-token recall`
-        : `Similarity ${(latest.topScore * 100).toFixed(0)}% · escalating to Frontier Genesis`;
+        ? `Cache hit (${latest.matchedSkillId ?? "skill"}) · executing recall`
+        : `Similarity ${(latest.topScore * 100).toFixed(0)}% · synthesizing panel`;
     } else if (latest.type === "ROUTER_DECISION") {
       stepIndex = 1;
       statusLine = `${latest.modelName} (${latest.engine}): ${latest.reason}`;
     } else if (latest.type === "CONNECTOR_CALL") {
       stepIndex = 1;
-      statusLine = `Connector proxy -> ${latest.service}.${latest.action} (0 creds in VM)`;
+      statusLine = `Connector proxy -> ${latest.service}.${latest.action} (0 VM secrets)`;
     } else if (latest.type === "GENESIS_STAGE") {
-      if (latest.stage === "PLAN" || latest.stage === "CODE") {
-        stepIndex = 2;
-      } else {
-        stepIndex = 3;
-      }
+      stepIndex =
+        latest.stage === "PLAN" || latest.stage === "CODE" ? 2 : 3;
       statusLine = `[${latest.stage}] ${latest.message}`;
     } else if (latest.type === "UI_MOUNT" || latest.type === "SKILL_REGISTERED") {
       stepIndex = 3;
-      statusLine = `Verified & mounted live micro-app (${latest.skillId})`;
+      statusLine = `Verified & mounted panel (${latest.skillId})`;
     }
   }
 
   return (
-    <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 max-w-[92vw] w-[620px] pointer-events-auto darwin-animate-in">
-      <div className="darwin-glass-elevated rounded-2xl px-4 py-3 border border-emerald-400/25 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.85),0_0_32px_-12px_rgba(16,185,129,0.35)]">
+    <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 max-w-[92vw] w-[600px] pointer-events-auto os-animate-in">
+      <div className="os-panel-elevated rounded-2xl px-4 py-3">
         <div className="flex items-center justify-between gap-3 mb-2">
           <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-emerald-400 animate-ping" />
-            <span className="text-[11px] font-mono uppercase tracking-wider text-emerald-300 font-semibold">
+            <span
+              className="h-2 w-2 rounded-full animate-pulse"
+              style={{ backgroundColor: "var(--accent)" }}
+            />
+            <span className="text-[11px] font-mono uppercase tracking-[0.12em] text-[var(--ink-primary)] font-semibold">
               {isNightShiftRunning
-                ? "Night Shift Autonomous Sweep"
+                ? "Night Shift Sweep"
                 : isEvolving
-                  ? "Autonomous Skill Evolution"
-                  : "Darwin Genesis Pipeline"}
+                  ? "Self-Evolution Pipeline"
+                  : "Darwin Pipeline"}
             </span>
           </div>
 
@@ -79,10 +79,10 @@ export function HandoffHUD({
             <button
               type="button"
               onClick={onInspectFeed}
-              className="inline-flex items-center gap-1 text-[11px] font-mono text-zinc-400 hover:text-zinc-100 transition cursor-pointer"
+              className="inline-flex items-center gap-1 text-[11px] font-mono text-[var(--accent)] hover:underline cursor-pointer"
             >
-              <Terminal className="h-3 w-3 text-cyan-300" />
-              <span>Inspect Feed</span>
+              <Terminal className="h-3 w-3" />
+              <span>Handoff Stream</span>
             </button>
           )}
         </div>
@@ -96,34 +96,53 @@ export function HandoffHUD({
               return (
                 <div
                   key={step.id}
-                  className={`flex items-center gap-1.5 px-2 py-1 rounded-lg border text-[11px] transition ${
+                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] transition"
+                  style={
                     isCurrent
-                      ? "bg-emerald-500/15 border-emerald-400/40 text-emerald-200 font-medium"
+                      ? {
+                          backgroundColor: "var(--accent-tint)",
+                          borderColor: "var(--accent-border)",
+                          color: "var(--accent)",
+                          fontWeight: 600,
+                        }
                       : isDone
-                        ? "bg-white/[0.06] border-white/[0.1] text-zinc-300"
-                        : "bg-black/25 border-white/[0.05] text-zinc-500"
-                  }`}
+                        ? {
+                            backgroundColor: "var(--os-surface-subtle)",
+                            borderColor: "var(--border-hairline)",
+                            color: "var(--ink-primary)",
+                          }
+                        : {
+                            backgroundColor: "var(--os-base)",
+                            borderColor: "var(--border-hairline)",
+                            color: "var(--ink-muted)",
+                          }
+                  }
                 >
-                  <Icon
-                    className={`h-3 w-3 shrink-0 ${
-                      isCurrent ? "text-emerald-300 animate-pulse" : ""
-                    }`}
-                  />
+                  <Icon className="h-3 w-3 shrink-0" />
                   <span className="truncate">{step.label}</span>
                 </div>
               );
             })}
           </div>
         ) : (
-          <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-400/25 text-xs text-amber-200 mb-2">
-            <Moon className="h-3.5 w-3.5 text-amber-300 animate-pulse shrink-0" />
+          <div
+            className="flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs mb-2"
+            style={{
+              backgroundColor: "var(--status-warn-bg)",
+              borderColor: "var(--status-warn-border)",
+              color: "var(--status-warn)",
+            }}
+          >
+            <Moon className="h-3.5 w-3.5 shrink-0" />
             <span className="truncate">
-              Parallel Box spec ingest + GitHub drift triage + dry-run policy validation
+              Scanning Box specs &amp; GitHub issues with dry-run policy checks
             </span>
           </div>
         )}
 
-        <p className="text-xs font-mono text-zinc-300 truncate">{statusLine}</p>
+        <p className="text-xs font-mono text-[var(--ink-secondary)] truncate">
+          {statusLine}
+        </p>
       </div>
     </div>
   );

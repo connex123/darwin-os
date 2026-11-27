@@ -7,6 +7,7 @@ import {
   type TelemetryEvent,
 } from "@darwin/shared";
 import {
+  ArrowUp,
   Braces,
   Code2,
   FlaskConical,
@@ -15,17 +16,16 @@ import {
   PanelRightClose,
   PanelRightOpen,
   RefreshCw,
-  Send,
-  Sparkles,
   Wand2,
   X,
-  Zap,
 } from "lucide-react";
 import { GenesisFeed } from "./GenesisFeed";
+import type { OsTheme } from "./TopNavDock";
 
 type StudioSubView = "app" | "code" | "test" | "json";
 
 interface WorkspaceViewProps {
+  theme: OsTheme;
   skills: SkillManifest[];
   activeSkill: SkillManifest | null;
   activeUiUrl: string | null;
@@ -50,11 +50,12 @@ interface WorkspaceViewProps {
 
 const EVOLVE_PRESETS = [
   "Add interactive Propose Fix Issue action buttons on each item using DARWIN_PROPOSE_ACTION",
-  "Add live severity & status filter chips plus a summary metrics header",
-  "Add expandable detail drawers and compact CSV/JSON copy controls",
+  "Add severity & status filter chips plus a concise executive summary bar",
+  "Add expandable detail rows and JSON copy controls",
 ] as const;
 
 export function WorkspaceView({
+  theme,
   skills,
   activeSkill,
   activeUiUrl,
@@ -128,43 +129,45 @@ export function WorkspaceView({
   if (!activeSkill) {
     return (
       <div className="h-full flex items-center justify-center p-8">
-        <div className="darwin-glass-elevated rounded-2xl p-8 max-w-md text-center space-y-4">
-          <div className="mx-auto h-12 w-12 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center">
-            <Sparkles className="h-6 w-6 text-emerald-300" />
-          </div>
-          <h2 className="text-base font-semibold text-zinc-100">
-            No Active Micro-App Selected
+        <div className="os-panel-elevated rounded-2xl p-8 max-w-md text-center space-y-4">
+          <h2 className="font-serif-display text-2xl text-[var(--ink-primary)]">
+            No panel selected
           </h2>
-          <p className="text-xs text-zinc-400 leading-relaxed">
-            Return to Spatial Home to launch a starter mission or install a new
-            autonomous micro-app onto your Fly Sprite.
+          <p className="text-xs text-[var(--ink-secondary)] leading-relaxed">
+            Return to Home to launch a blueprint or synthesize your first
+            self-updating micro-app.
           </p>
           <button
             type="button"
             onClick={onBackHome}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-zinc-950 transition cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] transition cursor-pointer"
           >
-            Go to Spatial Home
+            Return to Home
           </button>
         </div>
       </div>
     );
   }
 
-  const effectiveUiUrl =
+  const baseUiUrl =
     activeUiUrl ??
     (activeSkill.hasUI ? API_ROUTES.skillUi(activeSkill.id) : null);
+  const themedUiUrl = baseUiUrl
+    ? baseUiUrl.includes("?")
+      ? `${baseUiUrl}&theme=${theme}`
+      : `${baseUiUrl}?theme=${theme}`
+    : null;
   const isThisRefreshing = refreshingSkillId === activeSkill.id;
-  const iframeKey = `${activeSkill.id}-${activeSkill.version}-${activeRunResult?.runId ?? "latest"}`;
+  const iframeKey = `${activeSkill.id}-${activeSkill.version}-${theme}-${activeRunResult?.runId ?? "latest"}`;
 
   return (
     <div className="h-full flex min-h-0 overflow-hidden">
       {/* Main Studio Column */}
       <div className="flex-1 min-w-0 flex flex-col min-h-0">
         {/* Studio Toolbar */}
-        <div className="shrink-0 px-4 py-2.5 border-b border-white/[0.08] darwin-glass flex flex-wrap items-center justify-between gap-2.5">
-          {/* Skill Switcher Pills + Version / Execution Badges */}
-          <div className="flex items-center gap-2 min-w-0 flex-wrap">
+        <div className="shrink-0 px-4 py-2.5 border-b border-[var(--border-hairline)] os-panel flex flex-wrap items-center justify-between gap-2.5">
+          {/* Left: Skill Pills + Version/Latency Caption */}
+          <div className="flex items-center gap-2.5 min-w-0 flex-wrap">
             <div className="flex items-center gap-1 max-w-full overflow-x-auto">
               {skills.map((skill) => {
                 const selected = skill.id === activeSkill.id;
@@ -173,14 +176,14 @@ export function WorkspaceView({
                     key={skill.id}
                     type="button"
                     onClick={() => onSelectSkill(skill.id)}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition cursor-pointer whitespace-nowrap ${
+                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium transition cursor-pointer whitespace-nowrap ${
                       selected
-                        ? "bg-white/[0.1] text-zinc-50 border border-emerald-400/35"
-                        : "bg-white/[0.03] text-zinc-400 hover:text-zinc-200 border border-white/[0.06]"
+                        ? "bg-[var(--os-surface-solid)] text-[var(--ink-primary)] border border-[var(--border-strong)] shadow-xs"
+                        : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] border border-transparent"
                     }`}
                   >
                     <span>{skill.name}</span>
-                    <span className="text-[10px] font-mono text-cyan-300">
+                    <span className="text-[10px] font-mono text-[var(--ink-muted)]">
                       v{skill.version}
                     </span>
                   </button>
@@ -189,119 +192,115 @@ export function WorkspaceView({
             </div>
 
             {activeRunResult && (
-              <span
-                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-mono border ${
-                  activeRunResult.cacheHit
-                    ? "bg-cyan-500/12 text-cyan-200 border-cyan-400/30"
-                    : "bg-violet-500/12 text-violet-200 border-violet-400/30"
-                }`}
-              >
-                <Zap className="h-3 w-3" />
-                {activeRunResult.cacheHit ? "Cache Hit" : "Genesis"} ·{" "}
-                {activeRunResult.durationMs}ms
+              <span className="hidden md:inline-flex items-center gap-1.5 text-[11px] font-mono text-[var(--ink-muted)] tabular-nums">
+                <span>
+                  {activeRunResult.cacheHit ? "Cached" : "Synthesized"} ·{" "}
+                  {activeRunResult.durationMs}ms
+                </span>
               </span>
             )}
           </div>
 
-          {/* Right Studio Actions & View Switcher */}
-          <div className="flex items-center gap-2 shrink-0 flex-wrap">
+          {/* Center: Segmented View Switcher */}
+          <div className="flex items-center gap-0.5 p-0.5 rounded-full bg-[var(--os-surface-subtle)] border border-[var(--border-hairline)]">
+            <SubTabBtn
+              active={subView === "app"}
+              onClick={() => setSubView("app")}
+              icon={<Layout className="h-3.5 w-3.5" />}
+              label="Panel"
+            />
+            <SubTabBtn
+              active={subView === "code"}
+              onClick={() => setSubView("code")}
+              icon={<Code2 className="h-3.5 w-3.5" />}
+              label="Source"
+            />
+            <SubTabBtn
+              active={subView === "test"}
+              onClick={() => setSubView("test")}
+              icon={<FlaskConical className="h-3.5 w-3.5" />}
+              label="Tests"
+            />
+            <SubTabBtn
+              active={subView === "json"}
+              onClick={() => setSubView("json")}
+              icon={<Braces className="h-3.5 w-3.5" />}
+              label="Data"
+            />
+          </div>
+
+          {/* Right: Actions */}
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               disabled={isRunning}
               onClick={() => void onRefreshSkill(activeSkill.id)}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-cyan-500/12 hover:bg-cyan-500/22 text-cyan-200 border border-cyan-400/30 transition cursor-pointer disabled:opacity-50"
-              title="Re-run cached TypeScript skill directly with live connectors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-[var(--os-surface-solid)] hover:bg-[var(--os-surface-subtle)] text-[var(--ink-primary)] border border-[var(--border-hairline)] transition cursor-pointer disabled:opacity-50"
+              title="Run live against connectors"
             >
               <RefreshCw
                 className={`h-3.5 w-3.5 ${isThisRefreshing ? "animate-spin" : ""}`}
               />
-              <span>Refresh Live</span>
+              <span>Refresh</span>
             </button>
 
             <button
               type="button"
               onClick={() => onSetEvolveComposerOpen(!evolveComposerOpen)}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition cursor-pointer ${
                 evolveComposerOpen
-                  ? "bg-violet-500/25 text-violet-100 border-violet-400/50"
-                  : "bg-violet-500/12 hover:bg-violet-500/22 text-violet-200 border-violet-400/30"
+                  ? "bg-[var(--accent)] text-[var(--accent-fg)] border-[var(--accent)]"
+                  : "bg-[var(--accent-tint)] hover:opacity-90 text-[var(--accent)] border-[var(--accent-border)]"
               }`}
             >
               <Wand2 className="h-3.5 w-3.5" />
-              <span>Evolve Skill</span>
+              <span>Evolve</span>
             </button>
-
-            <div className="flex items-center gap-0.5 p-0.5 rounded-lg bg-black/40 border border-white/[0.08]">
-              <SubTabBtn
-                active={subView === "app"}
-                onClick={() => setSubView("app")}
-                icon={<Layout className="h-3.5 w-3.5" />}
-                label="Live App"
-              />
-              <SubTabBtn
-                active={subView === "code"}
-                onClick={() => setSubView("code")}
-                icon={<Code2 className="h-3.5 w-3.5" />}
-                label="index.ts"
-              />
-              <SubTabBtn
-                active={subView === "test"}
-                onClick={() => setSubView("test")}
-                icon={<FlaskConical className="h-3.5 w-3.5" />}
-                label="index.test.ts"
-              />
-              <SubTabBtn
-                active={subView === "json"}
-                onClick={() => setSubView("json")}
-                icon={<Braces className="h-3.5 w-3.5" />}
-                label="JSON"
-              />
-            </div>
 
             <button
               type="button"
               onClick={onToggleFeed}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition cursor-pointer ${
                 feedOpen
-                  ? "bg-emerald-500/15 text-emerald-200 border-emerald-400/35"
-                  : "bg-white/[0.04] hover:bg-white/[0.08] text-zinc-300 border-white/[0.08]"
+                  ? "bg-[var(--os-surface-solid)] text-[var(--ink-primary)] border-[var(--border-strong)]"
+                  : "bg-[var(--os-surface-subtle)] text-[var(--ink-secondary)] border-[var(--border-hairline)]"
               }`}
-              title="Toggle live Handoff & Genesis Telemetry Feed"
+              title="Toggle Handoff Timeline"
             >
               {feedOpen ? (
                 <PanelRightClose className="h-3.5 w-3.5" />
               ) : (
                 <PanelRightOpen className="h-3.5 w-3.5" />
               )}
-              <span>Handoff Feed</span>
-              <span className="px-1.5 rounded-full bg-black/40 text-[10px] font-mono text-zinc-300">
+              <span>Handoff</span>
+              <span className="font-mono text-[10px] text-[var(--ink-muted)]">
                 {events.length}
               </span>
             </button>
           </div>
         </div>
 
-        {/* Slide-down Inline Evolution Composer */}
+        {/* Slide-down Evolution Sheet */}
         {evolveComposerOpen && (
           <form
             onSubmit={(e) => void handleEvolveSubmit(e)}
-            className="shrink-0 px-4 py-3 border-b border-violet-400/25 bg-violet-950/20 backdrop-blur-md space-y-2.5 darwin-animate-in"
+            className="shrink-0 px-5 py-3.5 border-b border-[var(--border-hairline)] os-panel-elevated space-y-2.5 os-animate-in"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs">
-                <Wand2 className="h-3.5 w-3.5 text-violet-300" />
-                <span className="font-semibold text-violet-100">
-                  Self-Evolve {activeSkill.name} (v{activeSkill.version})
+              <div className="flex items-center gap-2.5 text-xs">
+                <span className="font-semibold text-[var(--ink-primary)]">
+                  Evolve {activeSkill.name} (v{activeSkill.version})
                 </span>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-cyan-500/12 border border-cyan-400/25 text-[10px] font-mono text-cyan-200">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--os-surface-subtle)] border border-[var(--border-hairline)] text-[10px] font-mono text-[var(--ink-secondary)]">
                   <History className="h-3 w-3" />
-                  Auto-snapshots Sprite before edit
+                  Pre-edit checkpoint saved automatically
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => onSetEvolveComposerOpen(false)}
-                className="p-1 rounded hover:bg-white/[0.08] text-zinc-400 cursor-pointer"
+                aria-label="Close evolve composer"
+                className="p-1 rounded-full hover:bg-[var(--os-surface-subtle)] text-[var(--ink-muted)] cursor-pointer"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -313,7 +312,7 @@ export function WorkspaceView({
                   key={preset}
                   type="button"
                   onClick={() => setEvolveInstruction(preset)}
-                  className="px-2.5 py-1 rounded-full bg-white/[0.05] hover:bg-violet-500/20 border border-white/[0.09] text-[11px] text-zinc-300 hover:text-violet-100 transition cursor-pointer"
+                  className="px-2.5 py-1 rounded-full bg-[var(--os-surface-solid)] hover:bg-[var(--os-surface-subtle)] border border-[var(--border-hairline)] text-[11px] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition cursor-pointer"
                 >
                   {preset}
                 </button>
@@ -325,45 +324,35 @@ export function WorkspaceView({
                 type="text"
                 value={evolveInstruction}
                 onChange={(e) => setEvolveInstruction(e.target.value)}
-                placeholder="Describe how Darwin should upgrade this skill & micro-app..."
-                className="flex-1 px-3 py-2 rounded-xl bg-black/45 border border-white/[0.1] text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-violet-400/50"
+                placeholder="Describe how Darwin should refine the TypeScript logic or micro-app..."
+                className="flex-1 px-3.5 py-2 rounded-xl bg-[var(--os-surface-solid)] border border-[var(--border-hairline)] text-xs text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:border-[var(--accent-border)]"
               />
               <button
                 type="submit"
                 disabled={isEvolving || isRunning || !evolveInstruction.trim()}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-violet-500 hover:bg-violet-400 text-zinc-950 transition cursor-pointer disabled:opacity-45"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] transition cursor-pointer disabled:opacity-45"
               >
-                {isEvolving ? (
-                  <>
-                    <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                    <span>Evolving...</span>
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="h-3.5 w-3.5" />
-                    <span>Apply Evolution</span>
-                  </>
-                )}
+                {isEvolving ? "Evolving..." : "Apply Evolution"}
               </button>
             </div>
           </form>
         )}
 
-        {/* Sandboxed Canvas / Source / Output Body */}
-        <div className="flex-1 min-h-0 relative bg-black/25">
+        {/* Sandboxed Panel / Code / JSON Body */}
+        <div className="flex-1 min-h-0 relative bg-[var(--os-base)]">
           {subView === "app" && (
             <>
-              {effectiveUiUrl ? (
+              {themedUiUrl ? (
                 <iframe
                   key={iframeKey}
                   title={activeSkill.name}
-                  src={effectiveUiUrl}
+                  src={themedUiUrl}
                   sandbox="allow-scripts"
-                  className="w-full h-full border-0 bg-[#06070a]"
+                  className="w-full h-full border-0 bg-transparent"
                 />
               ) : (
-                <div className="h-full flex items-center justify-center p-6 text-xs text-zinc-500">
-                  This skill has no generated HTML panel; inspect index.ts or JSON output.
+                <div className="h-full flex items-center justify-center p-6 text-xs text-[var(--ink-muted)]">
+                  This skill does not render an HTML panel; inspect Source or Data.
                 </div>
               )}
             </>
@@ -398,46 +387,46 @@ export function WorkspaceView({
         {/* Bottom Follow-Up Bar */}
         <form
           onSubmit={(e) => void handleFollowUpSubmit(e)}
-          className="shrink-0 px-4 py-2.5 border-t border-white/[0.08] darwin-glass flex items-center gap-2.5"
+          className="shrink-0 px-4 py-2.5 border-t border-[var(--border-hairline)] os-panel flex items-center gap-2.5"
         >
-          <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cyan-500/10 border border-cyan-400/25 text-[11px] font-mono text-cyan-200 shrink-0">
-            <span>{activeSkill.id}</span>
+          <span className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full bg-[var(--os-surface-subtle)] border border-[var(--border-hairline)] text-[11px] font-mono text-[var(--ink-secondary)] shrink-0">
+            {activeSkill.id}
           </span>
 
           <input
             type="text"
             value={followUpPrompt}
             onChange={(e) => setFollowUpPrompt(e.target.value)}
-            placeholder={`Run follow-up task or ask Darwin to build another app...`}
-            className="flex-1 px-3 py-1.5 rounded-xl bg-black/40 border border-white/[0.09] text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-emerald-400/45"
+            placeholder={`Run follow-up query or synthesize another capability...`}
+            className="flex-1 px-3.5 py-1.5 rounded-full bg-[var(--os-surface-solid)] border border-[var(--border-hairline)] text-xs text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:border-[var(--accent-border)]"
           />
 
           <button
             type="button"
             onClick={() => setForceGenesis((v) => !v)}
-            className={`px-2.5 py-1.5 rounded-lg text-[11px] font-mono border transition cursor-pointer shrink-0 ${
+            className={`px-3 py-1.5 rounded-full text-[11px] font-medium border transition cursor-pointer shrink-0 ${
               forceGenesis
-                ? "bg-violet-500/20 text-violet-200 border-violet-400/40"
-                : "bg-white/[0.04] text-zinc-400 border-white/[0.08] hover:text-zinc-200"
+                ? "bg-[var(--accent-tint)] text-[var(--accent)] border-[var(--accent-border)]"
+                : "bg-[var(--os-surface-subtle)] text-[var(--ink-secondary)] border-[var(--border-hairline)]"
             }`}
           >
-            Force Genesis
+            New skill
           </button>
 
           <button
             type="submit"
             disabled={isRunning || !followUpPrompt.trim()}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-zinc-950 transition cursor-pointer disabled:opacity-45 shrink-0"
+            aria-label="Send follow-up prompt"
+            className="h-8 w-8 rounded-full inline-flex items-center justify-center bg-[var(--ink-primary)] text-[var(--os-base)] transition cursor-pointer disabled:opacity-35 shrink-0"
           >
-            <Send className="h-3.5 w-3.5" />
-            <span>Run</span>
+            <ArrowUp className="h-4 w-4" />
           </button>
         </form>
       </div>
 
-      {/* Collapsible 340px Right Handoff Feed Drawer */}
+      {/* Collapsible 340px Right Handoff Timeline */}
       {feedOpen && (
-        <aside className="hidden lg:flex w-[340px] shrink-0 h-full border-l border-white/[0.08] darwin-glass flex-col darwin-animate-drawer">
+        <aside className="hidden lg:flex w-[340px] shrink-0 h-full border-l border-[var(--border-hairline)] os-panel flex-col os-animate-drawer">
           <div className="flex-1 min-h-0">
             <GenesisFeed events={events} />
           </div>
@@ -462,10 +451,10 @@ function SubTabBtn({
     <button
       type="button"
       onClick={onClick}
-      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition cursor-pointer ${
+      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium transition cursor-pointer ${
         active
-          ? "bg-white/[0.12] text-zinc-50 shadow-xs"
-          : "text-zinc-400 hover:text-zinc-200"
+          ? "bg-[var(--os-surface-solid)] text-[var(--ink-primary)] shadow-xs"
+          : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
       }`}
     >
       {icon}
@@ -476,13 +465,13 @@ function SubTabBtn({
 
 function CodePane({ filename, content }: { filename: string; content: string }) {
   return (
-    <div className="h-full overflow-auto p-5 bg-[#06070a]">
-      <div className="darwin-glass rounded-xl border border-white/[0.08] overflow-hidden">
-        <div className="px-4 py-2 border-b border-white/[0.07] bg-white/[0.03] flex items-center justify-between text-[11px] font-mono text-zinc-400">
+    <div className="h-full overflow-auto p-6 bg-[var(--os-base)]">
+      <div className="os-panel rounded-2xl overflow-hidden max-w-5xl mx-auto">
+        <div className="px-4 py-2.5 border-b border-[var(--border-hairline)] bg-[var(--os-surface-subtle)] flex items-center justify-between text-[11px] font-mono text-[var(--ink-secondary)]">
           <span>{filename}</span>
           <span>{content.split("\n").length} lines</span>
         </div>
-        <pre className="p-4 text-xs font-mono text-zinc-200 whitespace-pre-wrap break-words leading-relaxed">
+        <pre className="p-4 text-xs font-mono text-[var(--ink-primary)] bg-[var(--os-code-bg)] whitespace-pre-wrap break-words leading-relaxed">
           {content}
         </pre>
       </div>

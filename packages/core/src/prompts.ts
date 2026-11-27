@@ -149,7 +149,7 @@ export function buildUiPrompt(
       ? `\nPREVIOUS ui.html (preserve working structure/features while upgrading styling & fulfilling requirement):\n${existingUiHtml.slice(0, 6000)}\n`
       : "";
 
-  return `Build a single compact self-contained Hark-inspired obsidian glass HTML micro-app (<= 175 lines) for this verified Darwin skill.
+  return `Build a single compact self-contained Hark Pro editorial HTML micro-app (<= 175 lines) supporting BOTH Atmospheric Daylight (light) and Twilight Slate (dark) themes via window.DARWIN_THEME.
 
 SKILL:
 Name: ${manifest.name} (id: ${manifest.id}, v${manifest.version})
@@ -167,11 +167,14 @@ Return ONLY one XML block with NO markdown fences:
 </file>
 
 DESIGN, INTERACTION & SECURITY RULES:
-1. Use Tailwind CSS CDN (<script src="https://cdn.tailwindcss.com"></script>) with obsidian glass styling (#06070a background, bg-zinc-900/70 backdrop-blur border-white/10 cards, crisp tabular numbers, emerald/cyan/violet accents).
-2. Read data EXCLUSIVELY from \`window.DARWIN_DATA\` (already defined before your script runs). NEVER call \`fetch("./last-output.json")\` or external APIs.
-3. Match the exact property names present in ACTUAL LIVE JSON DATA SHAPE above, with defensive checks for empty arrays or missing fields.
-4. Include compact KPI stat tiles (specs checked, issues scanned, drift items found, severity breakdown), interactive priority filter pills (All, High, Medium, Low) + search input, and high-contrast cards rendering every item and summary.
-5. BIDIRECTIONAL ACTION BRIDGE: On actionable item cards (such as spec drift items), include a sleek "Propose Fix Issue" button that posts a safe approval request to the parent OS (never mutates directly!):
+1. Include Plus Jakarta Sans + IBM Plex Mono Google Fonts and Tailwind CSS CDN (<script src="https://cdn.tailwindcss.com"></script>).
+2. Read \`window.DARWIN_THEME\` (\`"dark"\` or \`"light"\`, default \`"light"\`) on load and set CSS custom properties on \`document.documentElement\`:
+   - Light Porcelain (default): \`--bg: #F8F7F4; --surface: #FFFFFF; --surface-muted: #F1EFEA; --ink: #12151C; --ink-2: #4B5565; --ink-3: #7A8494; --border: rgba(18,21,28,0.09); --accent: #2D4A77; --accent-fg: #FFFFFF; --danger: #B43C3C; --danger-bg: rgba(180,60,60,0.09);\`
+   - Dark Twilight (\`window.DARWIN_THEME === "dark"\`): \`--bg: #0D1119; --surface: #161D2B; --surface-muted: #1D2536; --ink: #F1F4F9; --ink-2: #B0BBCB; --ink-3: #7E8BA0; --border: rgba(255,255,255,0.09); --accent: #7FA4D6; --accent-fg: #0D1119; --danger: #E07A7A; --danger-bg: rgba(224,122,122,0.12);\`
+   Style body/cards using those CSS vars (\`background: var(--bg); color: var(--ink)\`). Zero neon glow, zero gradients, zero thick red left stripes, zero emojis inside buttons.
+3. Read data EXCLUSIVELY from \`window.DARWIN_DATA\` (never fetch external APIs or \`./last-output.json\`). Guard empty arrays or missing properties cleanly.
+4. Render clean hairline KPI summary tiles + severity breakdown bar, tactile filter pills (All, High, Medium, Low) + search input, AI executive brief card, and high-craft item cards.
+5. BIDIRECTIONAL ACTION BRIDGE: On actionable cards, include a clean steel-blue pill button labeled \`Propose Fix Issue\` (no emoji!) that calls:
    window.parent.postMessage({
      type: "DARWIN_PROPOSE_ACTION",
      title: "Resolve drift: " + item.issueTitle,
@@ -181,5 +184,5 @@ DESIGN, INTERACTION & SECURITY RULES:
      action: "createIssue",
      payload: { owner: "connex123", repo: "darwin-demo-app", title: "[Spec Drift] " + item.specName + " vs #" + item.issueNumber, body: item.reason, labels: ["spec-drift"] }
    }, "*");
-   When clicked, update that button's text to "Queued for Approval ✓" and disable it.`;
+   When clicked, update that button's text to \`Queued for Approval\` and disable it.`;
 }

@@ -13,7 +13,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import type { NavTab } from "./SidebarRail";
+import type { NavTab } from "./TopNavDock";
 
 interface CommandPaletteProps {
   open: boolean;
@@ -30,7 +30,7 @@ interface CommandPaletteProps {
 
 interface PaletteItem {
   id: string;
-  section: "Navigation & OS" | "Installed Skills" | "Quick Missions";
+  section: "Navigation & OS" | "Installed Panels" | "Quick Blueprints";
   title: string;
   subtitle: string;
   icon: React.ReactNode;
@@ -65,8 +65,8 @@ export function CommandPalette({
         id: "nav-home",
         section: "Navigation & OS",
         title: "Go to Spatial Home",
-        subtitle: "Centered Composer, Proactive Approvals & Pinned Panels",
-        icon: <Home className="h-4 w-4 text-emerald-300" />,
+        subtitle: "Command surface, live embedded panels & proactive briefings",
+        icon: <Home className="h-4 w-4 text-[var(--accent)]" />,
         action: () => {
           onNavigate("home");
           onClose();
@@ -75,9 +75,9 @@ export function CommandPalette({
       {
         id: "nav-workspace",
         section: "Navigation & OS",
-        title: "Open Micro-App Studio",
-        subtitle: "Interactive Sandboxed Apps, Source Inspector & Evolution",
-        icon: <Layers className="h-4 w-4 text-cyan-300" />,
+        title: "Open Panels Studio",
+        subtitle: "Interactive sandboxed panels, source inspector & evolution",
+        icon: <Layers className="h-4 w-4 text-[var(--accent)]" />,
         action: () => {
           onNavigate("workspace");
           onClose();
@@ -86,9 +86,9 @@ export function CommandPalette({
       {
         id: "nav-topology",
         section: "Navigation & OS",
-        title: "Open Agent & Connector Topology",
-        subtitle: "Live ReactFlow DAG of Sprites Connectors & Installed Skills",
-        icon: <Network className="h-4 w-4 text-violet-300" />,
+        title: "Open System Topology",
+        subtitle: "Sprites Connectors, Darwin Core & installed panels schematic",
+        icon: <Network className="h-4 w-4 text-[var(--accent)]" />,
         action: () => {
           onNavigate("topology");
           onClose();
@@ -97,9 +97,9 @@ export function CommandPalette({
       {
         id: "nav-nightshift",
         section: "Navigation & OS",
-        title: "Open Night Shift Feed",
+        title: "Open Night Shift Briefing",
         subtitle: "Review dry-run verified remediation proposals",
-        icon: <Moon className="h-4 w-4 text-amber-300" />,
+        icon: <Moon className="h-4 w-4 text-[var(--accent)]" />,
         action: () => {
           onNavigate("nightshift");
           onClose();
@@ -110,7 +110,7 @@ export function CommandPalette({
         section: "Navigation & OS",
         title: "Open Fly Sprite Time Machine",
         subtitle: "Capture snapshot or restore VM filesystem state",
-        icon: <History className="h-4 w-4 text-cyan-300" />,
+        icon: <History className="h-4 w-4 text-[var(--accent)]" />,
         action: () => {
           onClose();
           onOpenTimeMachine();
@@ -121,7 +121,12 @@ export function CommandPalette({
         section: "Navigation & OS",
         title: "Open Zero-Credentials Security Audit",
         subtitle: "Inspect live process.env keys & connector gateway logs",
-        icon: <ShieldCheck className="h-4 w-4 text-emerald-400" />,
+        icon: (
+          <ShieldCheck
+            className="h-4 w-4"
+            style={{ color: "var(--status-ok)" }}
+          />
+        ),
         action: () => {
           onClose();
           onOpenSecurity();
@@ -130,9 +135,9 @@ export function CommandPalette({
       {
         id: "os-nightshift-run",
         section: "Navigation & OS",
-        title: "Simulate Night Shift Scan",
+        title: "Run Night Shift Scan",
         subtitle: "Sweep Box specs vs GitHub issues for spec drift",
-        icon: <Moon className="h-4 w-4 text-amber-300" />,
+        icon: <Moon className="h-4 w-4 text-[var(--accent)]" />,
         action: () => {
           onClose();
           onNavigate("nightshift");
@@ -144,10 +149,10 @@ export function CommandPalette({
     const skillItems: PaletteItem[] = skills.flatMap((skill) => [
       {
         id: `skill-open-${skill.id}`,
-        section: "Installed Skills",
+        section: "Installed Panels",
         title: `Open ${skill.name}`,
         subtitle: `v${skill.version} · ${skill.requiredConnectors.join(", ")} · ${skill.usageCount} runs`,
-        icon: <Layers className="h-4 w-4 text-cyan-300" />,
+        icon: <Layers className="h-4 w-4 text-[var(--accent)]" />,
         action: () => {
           onSelectSkill(skill.id);
           onNavigate("workspace");
@@ -156,10 +161,10 @@ export function CommandPalette({
       },
       {
         id: `skill-refresh-${skill.id}`,
-        section: "Installed Skills",
+        section: "Installed Panels",
         title: `Refresh Live: ${skill.name}`,
-        subtitle: "Execute zero-token cached skill against live connectors",
-        icon: <RefreshCw className="h-4 w-4 text-emerald-300" />,
+        subtitle: "Execute cached skill against live connectors",
+        icon: <RefreshCw className="h-4 w-4 text-[var(--accent)]" />,
         action: () => {
           onClose();
           onNavigate("workspace");
@@ -171,10 +176,10 @@ export function CommandPalette({
     const missions: PaletteItem[] = [
       {
         id: "mission-drift",
-        section: "Quick Missions",
+        section: "Quick Blueprints",
         title: "Synthesize Box vs GitHub Spec Drift Tracker",
         subtitle: "Cross-reference specs in Box against open GitHub issues",
-        icon: <Sparkles className="h-4 w-4 text-violet-300" />,
+        icon: <Sparkles className="h-4 w-4 text-[var(--accent)]" />,
         action: () => {
           onClose();
           onNavigate("workspace");
@@ -185,10 +190,10 @@ export function CommandPalette({
       },
       {
         id: "mission-sprint",
-        section: "Quick Missions",
+        section: "Quick Blueprints",
         title: "Build GitHub Issue Priority & Release Readiness Board",
-        subtitle: "Analyze open GitHub issues and Box roadmap specs",
-        icon: <Sparkles className="h-4 w-4 text-violet-300" />,
+        subtitle: "Audit open GitHub issues and Box roadmap specs",
+        icon: <Sparkles className="h-4 w-4 text-[var(--accent)]" />,
         action: () => {
           onClose();
           onNavigate("workspace");
@@ -257,27 +262,29 @@ export function CommandPalette({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] px-4 bg-black/70 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] px-4 backdrop-blur-xs"
+      style={{ backgroundColor: "var(--scrim)" }}
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl darwin-glass-elevated rounded-2xl border border-white/[0.12] overflow-hidden shadow-2xl darwin-animate-in"
+        className="w-full max-w-xl os-panel-elevated rounded-2xl overflow-hidden os-animate-in"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-3 px-4 py-3 border-b border-white/[0.08]">
-          <Search className="h-4 w-4 text-zinc-400 shrink-0" />
+        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-[var(--border-hairline)]">
+          <Search className="h-4 w-4 text-[var(--ink-muted)] shrink-0" />
           <input
             type="text"
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Jump to view, open a micro-app, run snapshot, or launch mission..."
-            className="flex-1 bg-transparent text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none"
+            placeholder="Jump to space, open a panel, take checkpoint, or launch blueprint..."
+            className="flex-1 bg-transparent text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none"
           />
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded-lg hover:bg-white/[0.08] text-zinc-400 cursor-pointer"
+            aria-label="Close command palette"
+            className="p-1.5 rounded-full hover:bg-[var(--os-surface-subtle)] text-[var(--ink-muted)] cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -285,8 +292,8 @@ export function CommandPalette({
 
         <div className="max-h-[380px] overflow-y-auto p-2 space-y-1">
           {items.length === 0 ? (
-            <div className="py-10 text-center text-xs text-zinc-500">
-              No matching OS actions or skills for &quot;{query}&quot;.
+            <div className="py-10 text-center text-xs text-[var(--ink-muted)]">
+              No matching OS actions or panels for &quot;{query}&quot;.
             </div>
           ) : (
             items.map((item, idx) => {
@@ -299,30 +306,30 @@ export function CommandPalette({
                   onClick={item.action}
                   className={`w-full px-3 py-2.5 rounded-xl flex items-center justify-between gap-3 text-left transition cursor-pointer ${
                     active
-                      ? "bg-emerald-500/12 border border-emerald-400/30 text-zinc-100"
-                      : "border border-transparent text-zinc-300 hover:bg-white/[0.05]"
+                      ? "bg-[var(--accent-tint)] border border-[var(--accent-border)] text-[var(--ink-primary)]"
+                      : "border border-transparent text-[var(--ink-primary)] hover:bg-[var(--os-surface-subtle)]"
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="h-8 w-8 rounded-lg bg-white/[0.05] border border-white/[0.08] flex items-center justify-center shrink-0">
+                    <div className="h-8 w-8 rounded-lg bg-[var(--os-surface-solid)] border border-[var(--border-hairline)] flex items-center justify-center shrink-0">
                       {item.icon}
                     </div>
                     <div className="min-w-0">
                       <div className="text-xs font-semibold truncate">
                         {item.title}
                       </div>
-                      <div className="text-[11px] text-zinc-400 truncate">
+                      <div className="text-[11px] text-[var(--ink-secondary)] truncate">
                         {item.subtitle}
                       </div>
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-[10px] font-mono text-zinc-500">
+                    <span className="text-[10px] font-mono text-[var(--ink-muted)]">
                       {item.section}
                     </span>
                     <ArrowRight
                       className={`h-3.5 w-3.5 ${
-                        active ? "text-emerald-300" : "text-zinc-600"
+                        active ? "text-[var(--accent)]" : "text-[var(--ink-muted)]"
                       }`}
                     />
                   </div>
@@ -332,9 +339,9 @@ export function CommandPalette({
           )}
         </div>
 
-        <div className="px-4 py-2 border-t border-white/[0.07] bg-black/30 flex items-center justify-between text-[10px] font-mono text-zinc-500">
+        <div className="px-4 py-2 border-t border-[var(--border-hairline)] bg-[var(--os-surface-subtle)] flex items-center justify-between text-[10px] font-mono text-[var(--ink-muted)]">
           <span>↑↓ Navigate · Enter Execute · Esc Close</span>
-          <span>Ctrl/Cmd + K</span>
+          <span>⌘K</span>
         </div>
       </div>
     </div>

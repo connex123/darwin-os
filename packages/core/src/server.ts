@@ -55,10 +55,14 @@ export interface DarwinServerHandle {
   stop: () => void;
 }
 
-function injectDarwinData(html: string, data: unknown): string {
+function injectDarwinData(
+  html: string,
+  data: unknown,
+  theme: "light" | "dark" = "light",
+): string {
   // Escape closing script tags so arbitrary JSON strings cannot break out of inline script
   const safeJson = JSON.stringify(data ?? {}).replace(/<\/script/gi, "<\\/script");
-  const scriptTag = `<script>window.DARWIN_DATA = ${safeJson};</script>`;
+  const scriptTag = `<script>window.DARWIN_DATA = ${safeJson}; window.DARWIN_THEME = ${JSON.stringify(theme)};</script>`;
 
   if (/<head[^>]*>/i.test(html)) {
     return html.replace(/<head[^>]*>/i, (match) => `${match}\n  ${scriptTag}`);
@@ -451,8 +455,9 @@ export function createDarwinServer(
           }
         }
 
+        const theme = url.searchParams.get("theme") === "dark" ? "dark" : "light";
         const rawHtml = fs.readFileSync(uiPath, "utf8");
-        const renderedHtml = injectDarwinData(rawHtml, data);
+        const renderedHtml = injectDarwinData(rawHtml, data, theme);
         return new Response(renderedHtml, {
           headers: {
             "Content-Type": "text/html; charset=utf-8",
