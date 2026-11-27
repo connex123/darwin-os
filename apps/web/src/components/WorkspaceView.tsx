@@ -20,12 +20,10 @@ import {
   X,
 } from "lucide-react";
 import { GenesisFeed } from "./GenesisFeed";
-import type { OsTheme } from "./TopNavDock";
 
 type StudioSubView = "app" | "code" | "test" | "json";
 
 interface WorkspaceViewProps {
-  theme: OsTheme;
   skills: SkillManifest[];
   activeSkill: SkillManifest | null;
   activeUiUrl: string | null;
@@ -55,7 +53,6 @@ const EVOLVE_PRESETS = [
 ] as const;
 
 export function WorkspaceView({
-  theme,
   skills,
   activeSkill,
   activeUiUrl,
@@ -154,11 +151,11 @@ export function WorkspaceView({
     (activeSkill.hasUI ? API_ROUTES.skillUi(activeSkill.id) : null);
   const themedUiUrl = baseUiUrl
     ? baseUiUrl.includes("?")
-      ? `${baseUiUrl}&theme=${theme}`
-      : `${baseUiUrl}?theme=${theme}`
+      ? `${baseUiUrl}&theme=light`
+      : `${baseUiUrl}?theme=light`
     : null;
   const isThisRefreshing = refreshingSkillId === activeSkill.id;
-  const iframeKey = `${activeSkill.id}-${activeSkill.version}-${theme}-${activeRunResult?.runId ?? "latest"}`;
+  const iframeKey = `${activeSkill.id}-${activeSkill.version}-${activeRunResult?.runId ?? "latest"}`;
 
   return (
     <div className="h-full flex min-h-0 overflow-hidden">

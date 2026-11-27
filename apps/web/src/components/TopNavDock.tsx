@@ -1,13 +1,10 @@
-import { Command, History, Moon, ShieldCheck, Sun } from "lucide-react";
+import { Command, History, ShieldCheck } from "lucide-react";
 
 export type NavTab = "home" | "workspace" | "topology" | "nightshift";
-export type OsTheme = "light" | "dark";
 
 interface TopNavDockProps {
   activeTab: NavTab;
   onSelectTab: (tab: NavTab) => void;
-  theme: OsTheme;
-  onToggleTheme: () => void;
   spriteHost: string;
   wsConnected: boolean;
   skillsCount: number;
@@ -28,8 +25,6 @@ const NAV_ITEMS: ReadonlyArray<{ id: NavTab; label: string }> = [
 export function TopNavDock({
   activeTab,
   onSelectTab,
-  theme,
-  onToggleTheme,
   spriteHost,
   wsConnected,
   skillsCount,
@@ -40,13 +35,13 @@ export function TopNavDock({
   onOpenCommandPalette,
 }: TopNavDockProps) {
   return (
-    <header className="h-[60px] shrink-0 px-5 border-b border-[var(--border-hairline)] os-panel flex items-center justify-between gap-4 flex-nowrap whitespace-nowrap z-30">
+    <header className="h-[60px] shrink-0 px-4 md:px-6 border-b border-[var(--border-hairline)] os-panel flex items-center justify-between gap-2.5 flex-nowrap whitespace-nowrap z-30">
       {/* Left: Bespoke Geometric Emblem, Wordmark, Quiet Live Indicator */}
-      <div className="flex items-center gap-3 min-w-0">
+      <div className="flex items-center gap-2.5 min-w-0">
         <button
           type="button"
           onClick={() => onSelectTab("home")}
-          className="inline-flex items-center gap-2.5 text-[var(--ink-primary)] hover:opacity-80 transition cursor-pointer"
+          className="inline-flex items-center gap-2 text-[var(--ink-primary)] hover:opacity-80 transition cursor-pointer"
           title="Darwin OS Home"
         >
           <svg
@@ -108,7 +103,7 @@ export function TopNavDock({
               type="button"
               onClick={() => onSelectTab(item.id)}
               aria-current={active ? "page" : undefined}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium transition cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-3 md:px-3.5 py-1.5 rounded-full text-xs font-medium transition cursor-pointer ${
                 active
                   ? "bg-[var(--os-surface-solid)] text-[var(--ink-primary)] border border-[var(--border-hairline)] shadow-xs"
                   : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] border border-transparent"
@@ -138,7 +133,7 @@ export function TopNavDock({
         })}
       </nav>
 
-      {/* Right: Restrained Utility Triggers + Atmospheric Theme Toggle */}
+      {/* Right: Restrained Utility Triggers */}
       <div className="flex items-center gap-1.5 shrink-0">
         <button
           type="button"
@@ -177,28 +172,6 @@ export function TopNavDock({
         >
           <Command className="h-3 w-3" />
           <span>K</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={onToggleTheme}
-          aria-label={
-            theme === "dark"
-              ? "Switch to atmospheric daylight theme"
-              : "Switch to twilight dark theme"
-          }
-          title={
-            theme === "dark"
-              ? "Atmospheric Daylight"
-              : "Twilight Dark"
-          }
-          className="h-8 w-8 rounded-full inline-flex items-center justify-center bg-[var(--os-surface-solid)] hover:bg-[var(--os-surface-subtle)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] border border-[var(--border-hairline)] transition cursor-pointer"
-        >
-          {theme === "dark" ? (
-            <Sun className="h-3.5 w-3.5" />
-          ) : (
-            <Moon className="h-3.5 w-3.5" />
-          )}
         </button>
       </div>
     </header>

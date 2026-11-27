@@ -6,18 +6,10 @@ import { HomeView } from "./components/HomeView";
 import { NightShiftTab } from "./components/NightShiftTab";
 import { SecurityDrawer } from "./components/SecurityDrawer";
 import { TimeMachineDrawer } from "./components/TimeMachineDrawer";
-import { TopNavDock, type NavTab, type OsTheme } from "./components/TopNavDock";
+import { TopNavDock, type NavTab } from "./components/TopNavDock";
 import { TopologyView } from "./components/TopologyView";
 import { WorkspaceView } from "./components/WorkspaceView";
 import { useDarwin } from "./hooks/useDarwin";
-
-function getInitialTheme(): OsTheme {
-  try {
-    return localStorage.getItem("darwin-theme") === "dark" ? "dark" : "light";
-  } catch {
-    return "light";
-  }
-}
 
 export function App() {
   const {
@@ -58,7 +50,6 @@ export function App() {
     restoreCheckpoint,
   } = useDarwin();
 
-  const [theme, setTheme] = useState<OsTheme>(getInitialTheme);
   const [activeTab, setActiveTab] = useState<NavTab>("home");
   const [securityOpen, setSecurityOpen] = useState(false);
   const [timeMachineOpen, setTimeMachineOpen] = useState(false);
@@ -66,15 +57,15 @@ export function App() {
   const [feedOpen, setFeedOpen] = useState(true);
   const [evolveComposerOpen, setEvolveComposerOpen] = useState(false);
 
-  // Sync theme to document root & localStorage cleanly
+  // Enforce Hark Atmospheric Daylight Porcelain theme and clear stale cache
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
+    document.documentElement.dataset.theme = "light";
     try {
-      localStorage.setItem("darwin-theme", theme);
+      localStorage.removeItem("darwin-theme");
     } catch {
       // Ignore storage unavailability
     }
-  }, [theme]);
+  }, []);
 
   // Global Cmd/Ctrl + K Command Palette shortcut
   useEffect(() => {
@@ -124,10 +115,6 @@ export function App() {
       <TopNavDock
         activeTab={activeTab}
         onSelectTab={setActiveTab}
-        theme={theme}
-        onToggleTheme={() =>
-          setTheme((prev) => (prev === "dark" ? "light" : "dark"))
-        }
         spriteHost={bootstrap?.spriteHost ?? "darwin-os-b6yee.sprites.app"}
         wsConnected={wsConnected}
         skillsCount={skills.length}
@@ -186,7 +173,6 @@ export function App() {
 
         {activeTab === "workspace" && (
           <WorkspaceView
-            theme={theme}
             skills={skills}
             activeSkill={activeSkill}
             activeUiUrl={activeUiUrl}
