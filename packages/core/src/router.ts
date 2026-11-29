@@ -136,6 +136,20 @@ async function recordEpisode(
   }
 }
 
+function normalizeRepoQueryForPinecone(
+  prompt: string,
+  targetRepo: { repository: string } | null,
+): string {
+  if (!targetRepo) return prompt;
+  const escaped = targetRepo.repository.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return prompt
+    .replace(
+      new RegExp(`https?://(?:www\\.)?github\\.com/${escaped}(?:\\.git)?`, "gi"),
+      "GitHub repository",
+    )
+    .replace(new RegExp(escaped, "gi"), "GitHub repository");
+}
+
 export async function handlePrompt(
   req: PromptRequest,
   deps: RouterDeps,
@@ -150,14 +164,18 @@ export async function handlePrompt(
     timestamp: new Date().toISOString(),
   });
 
+  const targetRepo = parseTargetRepo(req.prompt);
+  const pineconeQuery = normalizeRepoQueryForPinecone(req.prompt, targetRepo);
+  const candidateFloor = targetRepo ? 0.25 : PINECONE_CANDIDATE_FLOOR;
+
   // Step 1: Query Pinecone procedural memory + include activeSkillId
   const pineStart = Date.now();
   let matches: pinecone.PineconeSkillMatch[] = [];
   try {
     matches = await pinecone.querySkills(
-      req.prompt,
-      3,
-      PINECONE_CANDIDATE_FLOOR,
+      pineconeQuery,
+      5,
+      candidateFloor,
     );
     logInternalConnector(
       deps.db,
@@ -182,8 +200,6 @@ export async function handlePrompt(
     );
   }
 
-  const targetRepo = parseTargetRepo(req.prompt);
-
   const candidateManifests = new Map<string, { manifest: SkillManifest; score: number }>();
   for (const match of matches) {
     const manifest = deps.db.getSkill(match.id);
@@ -194,6 +210,13 @@ export async function handlePrompt(
       candidateManifests.set(manifest.id, { manifest, score: match.score });
     }
   }
+  if (targetRepo && !req.forceGenesis) {
+    for (const skill of deps.db.listSkills()) {
+      if (supportsRepoTarget(skill) && !candidateManifests.has(skill.id)) {
+        candidateManifests.set(skill.id, { manifest: skill, score: 0.4 });
+      }
+    }
+  }
   if (req.activeSkillId && !candidateManifests.has(req.activeSkillId)) {
     const active = deps.db.getSkill(req.activeSkillId);
     if (active && (!targetRepo || supportsRepoTarget(active))) {
@@ -201,7 +224,9 @@ export async function handlePrompt(
     }
   }
 
-  const candidateList = Array.from(candidateManifests.values());
+  const candidateList = Array.from(candidateManifests.values()).sort(
+    (a, b) => b.score - a.score,
+  );
   const topCandidate = candidateList[0] ?? null;
 
   let chosenSkillId: string | null = null;
@@ -217,6 +242,13 @@ export async function handlePrompt(
       context: {
         prompt: req.prompt,
         activeSkillId: req.activeSkillId ?? null,
+        ...(targetRepo
+          ? {
+              targetRepo: targetRepo.repository,
+              reusePolicy:
+                "Candidate skills whose inputSchema supports owner/repo work across ANY public GitHub repository. Prefer REUSE_SKILL when the requested capability matches, even if the skill name mentions another repo.",
+            }
+          : {}),
         candidates: candidateList.map((c) => ({
           id: c.manifest.id,
           name: c.manifest.name,

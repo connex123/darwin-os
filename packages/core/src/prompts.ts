@@ -60,6 +60,7 @@ MANIFEST RULES (manifest.json):
     }
 - Valid requiredConnectors values: "github", "box", "pinecone", "ollama", "anthropic", "typesafe", "apify".
 - Whenever the skill uses the \`github\` connector, ALWAYS declare optional \`"owner"\`, \`"repo"\`, and \`"repository"\` string properties in \`inputSchema\` so Darwin can reuse the skill across ANY public GitHub repository.
+- For GitHub skills, choose a reusable repository-agnostic id, name, and description (e.g. "github-triage-dashboard" / "GitHub Issue & PR Triage Dashboard", NOT a single repo name like "flyctl" or "bun") so semantic recall reuses the tool across any repository.
 
 CODE RULES (index.ts — keep concise, <= 120 lines):
 1. ZERO import statements (use native global \`fetch\` and \`process.env\`). Never import npm packages, "@darwin/*", "fs", "child_process", "net", "dgram", or "Bun.spawn"/"Bun.write".
@@ -89,7 +90,7 @@ CODE RULES (index.ts — keep concise, <= 120 lines):
 TEST RULES (index.test.ts — keep concise, <= 45 lines):
 1. Line 1 MUST be literally: import { afterEach, describe, expect, test } from "bun:test";
 2. NEVER import "vitest", "jest", or any npm package. Import ONLY from "bun:test" and "./index".
-3. Mock \`globalThis.fetch\` in tests and restore \`originalFetch\` in \`afterEach\`. Verify \`run()\` transforms data and handles optional filters cleanly.`;
+3. Mock \`globalThis.fetch\` in tests and restore \`originalFetch\` in \`afterEach\`. Always assign mocked fetch using \`globalThis.fetch = (async (...) => ...) as unknown as typeof fetch;\` (Bun's \`typeof fetch\` requires \`preconnect\`, so NEVER cast directly to \`typeof fetch\` without \`as unknown\`). Verify \`run()\` transforms data and handles optional filters cleanly.`;
 }
 
 export function buildHealPrompt(
