@@ -5,8 +5,8 @@ import {
   pinecone,
 } from "../packages/connectors/src/index.ts";
 
-const DEMO_REPO_NAME = "darwin-demo-app";
-const DEMO_BOX_FOLDER = "Darwin Specs";
+const DEMO_REPO_NAME = process.env.DARWIN_DEMO_REPO ?? "darwin-demo-app";
+const DEMO_BOX_FOLDER = process.env.DARWIN_DEMO_BOX_FOLDER ?? "Darwin Specs";
 
 const DEMO_ISSUES: Array<{ title: string; body: string; labels: string[] }> = [
   {
@@ -30,7 +30,7 @@ const DEMO_ISSUES: Array<{ title: string; body: string; labels: string[] }> = [
     labels: ["feature", "medium-priority"],
   },
   {
-    title: "Tune obsidian border contrast on telemetry feed cards",
+    title: "Tune frosted daylight border contrast on telemetry feed cards",
     body: "Minor CSS refinement for 1080p screen capture legibility.",
     labels: ["ui", "low-priority"],
   },

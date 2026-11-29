@@ -1,19 +1,27 @@
-# DARWIN 2.0 — Self-Evolving Spatial Personal OS on Fly Sprites
+# DARWIN OS — Self-Evolving Personal OS on Fly.io Sprites
 
-**Built for Fly.io Hacksgiving 2026** | **Live Sprite:** https://darwin-os-b6yee.sprites.app
+**Live Sprite:** https://darwin-os-b6yee.sprites.app | **Architecture Plan:** [docs/ARCHITECTURE_PLAN.md](docs/ARCHITECTURE_PLAN.md) | **Self-Hosting Guide:** [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
 
-> **Hacksgiving Submission Pitch:**  
-> Darwin 2.0 is a Hark-inspired obsidian Spatial OS running inside a persistent Fly Sprite that writes, type-checks (`tsc --noEmit` + `bun test`), self-evolves, and permanently installs its own TypeScript tools and sandboxed web micro-apps onto `ext4` storage whenever it encounters a new mission. Every external integration runs through zero-credential Fly Sprites Connectors with Pinecone procedural recall, native `sprite-env` Time Machine checkpoints, and a bidirectional `DARWIN_PROPOSE_ACTION` safety bridge—leaving `0` API keys or OAuth tokens inside the VM.
+> **Software shouldn't be trapped in stateless chat tabs.**  
+> **Darwin OS** is a living, light frosted-glass personal operating system running inside a persistent **Fly.io Sprite**. When it meets a task it has never solved, Darwin **writes, type-checks (`tsc --noEmit`), tests (`bun test`), and permanently installs** new TypeScript CLI skills and sandboxed interactive web micro-apps onto `ext4` storage—backed by **Pinecone** procedural recall, **Fly Sprites Connectors** (`0` credentials inside the VM), **NVMe Time Machine checkpoints**, and **Night Shift** dry-run approvals.
 
 ---
 
-## Darwin 2.0 Capabilities
+## Light Frosted-Glass Mission Control
 
-- **Hark-Inspired Obsidian Spatial OS (`apps/web/`):** Frosted obsidian glass 64px rail + dedicated spaces (`Spatial Home`, `Micro-App Studio`, `Agent & Memory Graph`, `Night Shift`), floating bottom-center `HandoffHUD` live pipeline stepper, `⌘K / Ctrl+K` `CommandPalette`, and `Escape`-accessible security & Time Machine drawers.
-- **Autonomous Skill Self-Evolution (`POST /api/skills/:id/evolve`):** Upgrade any installed skill and its HTML micro-app in place from Home or Studio's inline Evolution Composer while automatically capturing a pre-evolution Fly Sprite checkpoint beforehand (with automatic snapshot rollback if verification fails).
-- **Zero-Token Live Refresh & Uninstall (`POST /api/skills/:id/run`, `DELETE /api/skills/:id`):** Re-run cached verified TypeScript tools directly against live Box/GitHub connectors at zero frontier token cost from Home Bento cards or Studio.
-- **Fly Sprite Time Machine (`GET/POST /api/checkpoints`, `POST /api/checkpoints/:id/restore`):** Interactive checkpoint drawer managing native copy-on-write NVMe snapshots (`/.sprite/bin/sprite-env checkpoints`, with local workspace fallback outside Sprites) for 1-click VM rollback.
-- **Bidirectional Micro-App Action Bridge (`DARWIN_PROPOSE_ACTION`):** Sandboxed `ui.html` micro-apps (`sandbox="allow-scripts"` only) propose remediations such as `[Spec Drift]` GitHub issues over `window.parent.postMessage`, strictly validated by `ProposeApprovalRequestSchema` -> queued through Night Shift dry-run policy checks (`POST /api/approvals/propose`) for explicit 1-click human approval.
+| Home · Approval Queue & Quick Blueprints | Panels · Generated `ui.html` Studio (`Spec Drift Tracker v1.3.0`) |
+| :---: | :---: |
+| ![Darwin Home](docs/screenshots/home.png) | ![Darwin Panels Studio](docs/screenshots/panels-studio.png) |
+| **Topology · Zero-Secret Connector & Memory Graph** | **Briefing · Night Shift Dry-Run Policy Preview** |
+| ![Darwin Topology](docs/screenshots/topology.png) | ![Darwin Night Shift](docs/screenshots/night-shift.png) |
+
+### Key Capabilities
+
+- **Daylight Frosted-Glass Spatial OS (`apps/web/`):** Clean light-mode dock navigation across **Home**, **Panels** Studio, **Topology** Graph, and **Briefing** (Night Shift), plus a `⌘K / Ctrl+K` **Command Palette**, bottom **Handoff** telemetry HUD, **0 Secrets** live VM audit drawer, and **Snapshots** Time Machine drawer.
+- **Autonomous Skill Genesis & Self-Evolution (`packages/core/`):** On a Pinecone cache miss, Darwin generates a typed TypeScript tool (`index.ts`), unit test suite (`index.test.ts`), and bespoke frosted-glass micro-app (`ui.html`), verifies strict types and tests in a stripped-env sandbox, stores them in SQLite + `/workspace/skills/`, and upgrades existing skills in place via `/api/skills/:id/evolve` with pre-evolution checkpoints.
+- **Zero-Credential Policy Proxy (`127.0.0.1:3001`):** Sandbox skills have zero network credentials and cannot read upstream keys. All external calls route through Darwin's local Zod-validating proxy to the Fly control-plane gateway (`https://api.sprites.dev/v1/gateway`), honoring `X-Darwin-Dry-Run: true` before any mutating write executes.
+- **Bidirectional Micro-App Safety Bridge (`DARWIN_PROPOSE_ACTION`):** Sandboxed `ui.html` iframes (`sandbox="allow-scripts"`) propose follow-up GitHub remediations over `window.parent.postMessage`, strictly validated by `ProposeApprovalRequestSchema` and held in the Night Shift queue until explicit 1-click user approval.
+- **Native NVMe Time Machine (`sprite-env checkpoints`):** Instant copy-on-write VM snapshots captured automatically around risky evolutions or triggered on demand from the **Snapshots** drawer.
 
 ---
 
@@ -21,15 +29,15 @@
 
 ```mermaid
 flowchart LR
-  UI["Darwin 2.0 Spatial OS (Home · Studio · Graph · Shift · ⌘K)"] -->|"REST + WS (:8080)"| CORE["Darwin Core (Bun + SQLite on ext4)"]
+  UI["Darwin OS Web UI (Home · Panels · Topology · Briefing · ⌘K)"] -->|"REST + WS (:8080)"| CORE["Darwin Core (Bun + SQLite on ext4)"]
   CORE -->|"Semantic Recall + Episodes"| PC["Pinecone Connector (Hosted Embed + Index)"]
   CORE -->|"Skill Genesis + Self-Evolution"| ANT["Anthropic Connector (Claude Sonnet 4.6)"]
-  CORE -->|"Fast Arg Extraction + Triage"| OLL["Ollama Cloud Connector (w/ Haiku Fallback)"]
-  CORE -->|"Calibrated Decision Routing"| TS["TypeSafe AI Connector (Auto-Detected / Calibrated)"]
+  CORE -->|"Fast Triage + Arg Extraction"| OLL["Ollama Connector"]
+  CORE -->|"Calibrated Routing"| TS["TypeSafe AI Connector"]
   CORE -->|"NVMe CoW Snapshots"| TM["Fly Sprite Time Machine (sprite-env checkpoints)"]
-  CORE -->|"sandbox='allow-scripts' + DARWIN_DATA"| IFRAME["Generated Skill Micro-App (ui.html)"]
+  CORE -->|"sandbox='allow-scripts' + DARWIN_DATA"| IFRAME["Generated Micro-App (ui.html)"]
   IFRAME -.->|"postMessage DARWIN_PROPOSE_ACTION (Zod Validated)"| UI
-  CORE -->|"Stripped-env Subprocess"| SKILL["Self-Written Skill (index.ts)"]
+  CORE -->|"Stripped-Env Subprocess"| SKILL["Self-Written Skill (index.ts)"]
   SKILL -->|"POST 127.0.0.1:3001/connector/*"| PROXY["Policy, Zod & Dry-Run Proxy (:3001)"]
   PROXY -->|"Fly Control-Plane Gateway (0 VM Secrets)"| GW["https://api.sprites.dev/v1/gateway"]
   GW --> GH["GitHub Connector"]
@@ -38,70 +46,93 @@ flowchart LR
 
 ---
 
-## Why Darwin Requires Fly Sprites
+## Why Fly.io Sprites & Partner Stack
 
-1. **Persistent `ext4` Organism (`workspace/darwin.db` + `workspace/skills/`):** Skills that Darwin synthesizes, type-checks, tests, and self-evolves permanently become part of its local filesystem and SQLite registry across restarts and scale-to-zero hibernation.
-2. **Zero-Credential Fly Sprites Connectors (`https://api.sprites.dev/v1/gateway`):** No GitHub, Box, Pinecone, Ollama, Anthropic, or TypeSafe AI keys ever touch `.env` or `process.env`. Verified live via `/api/security-audit` and `scripts/verify-zero-creds.ts` (`0` secrets across VM env vars and generated skill files).
-3. **Wake-on-HTTP Services & Native NVMe Time Machine (`/.sprite/bin/sprite-env`):** Registered on HTTP port `8080` via `sprite-env services create` so Mission Control wakes cleanly on traffic, backed by native `sprite-env checkpoints create/list/restore` before skill evolution and via the Time Machine drawer.
-
----
-
-## Sprites Connectors & Security Boundaries
-
-| Layer | Responsibility | Verification |
+| Component | How Darwin Uses It | Verification |
 | :--- | :--- | :--- |
-| **Fly Sprites API Gateway** | Injects OAuth/API tokens outside the Sprite VM for **GitHub**, **Box**, **Pinecone**, **Ollama**, **Anthropic**, and **TypeSafe AI** (auto-detected via `/v1/gateway/list` with calibrated Ollama fallback when disconnected) | `GET /api/security-audit` & `scripts/verify-zero-creds.ts` |
-| **Local Policy Proxy (`127.0.0.1:3001`)** | Validates every outbound action against Zod schemas (`ConnectorActions`), blocks invalid calls (`400 BLOCKED`), logs to SQLite `connector_audit`, and intercepts mutations when `X-Darwin-Dry-Run: true` | `packages/connectors/src/connectors.test.ts` |
-| **Skill Sandbox & Runner** | Static AST/import allowlist blocking `fs`, `child_process`, `net`, `eval`, and direct external URLs; stripped-env subprocess communicating via `stdin` and `DARWIN_RESULT_PATH` | `packages/core/src/core.test.ts` |
-| **UI Iframe Isolation & Action Bridge** | Generated micro-apps render strictly under `sandbox="allow-scripts"` (never `allow-same-origin`) with `window.DARWIN_DATA` injected server-side and `DARWIN_PROPOSE_ACTION` messages validated via `ProposeApprovalRequestSchema` | `apps/web/src/components/WorkspaceView.tsx` & `apps/web/src/hooks/useDarwin.ts` |
+| **Fly.io Sprites** | Persistent `ext4` disk (`workspace/darwin.db` + `skills/`), wake-on-HTTP (`:8080`), zero-secret Gateway, NVMe `sprite-env checkpoints` | `GET /api/security-audit`, `bun run audit` |
+| **Pinecone** | Procedural & episodic memory (`llama-text-embed-v2`, `score >= 0.82` recalls existing skills cleanly) | Live cache-miss → cache-hit flow in `core.test.ts` |
+| **Box** | Reads personal specs & notes (`Darwin Specs`) cleanly without VM OAuth tokens | `packages/connectors/src/box.ts` |
+| **Ollama** | Low-latency argument extraction, cache-hit formatting, and Night Shift triage | `packages/connectors/src/llm.ts` |
+| **Anthropic** | Synthesizes TypeScript handlers, tests, and interactive daylight UI micro-apps | `packages/core/src/genesis.ts` |
+| **TypeSafe AI** | Schema-enforced routing & calibrated decision confidence (auto-detected via gateway) | `packages/connectors/src/typesafe.ts` |
 
 ---
 
-## Monorepo Layout
+## Security & Isolation Boundaries
+
+| Boundary | Enforcement |
+| :--- | :--- |
+| **Zero Secrets in VM** | Gateway injects credentials outside the Sprite control plane; verified at runtime by `/api/security-audit` and `bun run audit` |
+| **Local Policy Proxy** | All connector actions validated against `ConnectorActions` Zod schemas; invalid calls return `400 BLOCKED`; writes preview safely under `X-Darwin-Dry-Run: true` |
+| **AST + Subprocess Sandbox** | Blocks `fs`, `child_process`, `net`, `eval`, and raw external URLs before execution inside a clean env passing JSON via `DARWIN_RESULT_PATH` |
+| **Strict Iframe Sandboxing** | Generated `ui.html` micro-apps execute under `sandbox="allow-scripts"` (no `allow-same-origin`) with server-injected `window.DARWIN_DATA` |
+
+---
+
+## Quickstart (Local Mock Mode in 30 Seconds)
+
+Run the complete Darwin OS stack locally without Fly.io Sprites or third-party API keys using the built-in mock gateway:
+
+```bash
+git clone https://github.com/connex123/darwin-os.git
+cd darwin-os
+bun install
+
+# Builds Mission Control UI if needed and starts Core (:8080) + Proxy (:3001) in mock mode
+bun run dev:mock
+```
+
+Open `http://127.0.0.1:8080` in your browser. Try running a preset blueprint, switching across **Topology** and **Briefing**, or inspecting the **0 Secrets** audit drawer.
+
+> **Optional configuration:** Copy `.env.example` to `.env` only if you want to customize ports, model names, or demo repo/Box folder names. Never store API keys or tokens in `.env`.
+
+### Self-Hosting on Fly.io Sprites
+
+To run against live GitHub, Box, Pinecone, Ollama, and Anthropic connectors inside your own Fly Sprite, follow [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+---
+
+## Workspace Layout
 
 ```text
 darwin/
+├── apps/
+│   └── web/                  # Light frosted-glass Mission Control UI (React 19, Vite, Tailwind v4, React Flow)
 ├── packages/
-│   ├── shared/       # Canonical Zod schemas, REST API & WebSocket Telemetry contracts
-│   ├── connectors/   # Zero-credential Sprites Gateway client, wrappers & :3001 policy proxy
-│   └── core/         # Cognitive router, Genesis & Evolution engine, checkpoints, sandbox & :8080 server
-├── apps/web/         # Darwin 2.0 Hark-inspired Spatial OS UI (React, Vite, Tailwind v4, React Flow)
-├── scripts/          # Demo workspace seeder, Sprite service setup, stress test & zero-cred audit
-├── docs/             # Captured live Sprite platform specs (docs/SPRITE_PLATFORM.md)
-└── workspace/        # Persistent SQLite DB, snapshots & self-written skills
+│   ├── shared/               # Canonical Zod contracts, REST API routes & WebSocket event unions
+│   ├── connectors/           # Fly Sprites Gateway client, wrappers (GitHub/Box/Pinecone/LLM/TypeSafe) & :3001 policy proxy
+│   └── core/                 # Cognitive router, Genesis & Evolution engine, sandbox, Night Shift, Time Machine & :8080 server
+├── scripts/
+│   ├── dev-mock.ts           # One-command cross-platform local quickstart (auto-builds web UI + launches mock runtime)
+│   ├── run-tests.ts          # Cross-platform test runner (CONNECTOR_TEST_MODE=mock)
+│   ├── seed-demo.ts          # Seeds sample GitHub issues, Box specs & Pinecone index
+│   ├── setup-sprite-service.sh # Registers wake-on-HTTP service on Fly Sprite (:8080)
+│   ├── stress-test.ts        # Live E2E verification against deployed or local Darwin runtime
+│   └── verify-zero-creds.ts  # Audits process.env and workspace/skills/ for secret leaks
+├── docs/
+│   ├── ARCHITECTURE_PLAN.md  # Full technical spec & swarm design
+│   ├── DEPLOYMENT.md         # Step-by-step Fly Sprite & Sprites Connectors setup guide
+│   ├── SPRITE_PLATFORM.md    # Live Sprite environment & gateway discovery notes
+│   └── screenshots/          # Daylight Mission Control captures
+├── workspace/                # Persistent ext4 SQLite DB, NVMe snapshot links & self-written skills (gitignored runtime data)
+├── .env.example              # Non-secret runtime configuration template
+├── LICENSE                   # MIT License
+└── package.json              # Bun workspace root scripts
 ```
 
 ---
 
-## Local Development & Verification
+## Available Scripts
 
-```bash
-# Install dependencies (Bun >= 1.3)
-bun install
-
-# Strict TypeScript checks across all 4 packages
-bun run typecheck
-
-# Run full unit + E2E mock suite
-CONNECTOR_TEST_MODE=mock bun test packages/shared packages/connectors packages/core
-
-# Build Mission Control UI
-bun run build
-
-# Start Darwin Core (:8080) + Connector Proxy (:3001)
-bun run dev
-```
-
-## Fly Sprite Deployment & Seeding
-
-```bash
-# Inside the Fly Sprite (/home/sprite/darwin):
-bun install
-bun run --cwd apps/web build
-bun run scripts/verify-zero-creds.ts
-bun run scripts/seed-demo.ts
-bash scripts/setup-sprite-service.sh
-
-# Run live E2E verification against real Sprites Connectors:
-bun run scripts/stress-test.ts
-```
+| Command | Description |
+| :--- | :--- |
+| `bun run dev:mock` | Start full Mission Control UI + Core + Proxy locally in mock sandbox mode |
+| `bun run dev` | Start Core (`:8080`) + Proxy (`:3001`) against Fly Sprites Gateway |
+| `bun run dev:web` | Start Vite UI dev server (`:5173`) proxying `/api` and `/ws` to `:8080` |
+| `bun run build` | Build `@darwin/web` production bundle into `apps/web/dist` |
+| `bun run check` | Run workspace `typecheck`, full mock `test` suite, and production `build` |
+| `bun run test` | Run all unit & E2E tests (`packages/shared`, `packages/connectors`, `packages/core`) |
+| `bun run audit` | Verify `0` API keys/tokens across environment & workspace skill files |
+| `bun run seed` | Seed sample specs and drift issues in Box, GitHub, and Pinecone |
+| `bun run stress` | Run end-to-end live verification against `DARWIN_URL` (`http://127.0.0.1:8080` default) |

@@ -618,6 +618,19 @@ export function createDarwinServer(
 
 if (import.meta.main) {
   const handle = createDarwinServer();
-  console.log(`Darwin Core listening on ${handle.url}`);
-  console.log(`Darwin Connector Proxy listening on ${handle.proxyUrl}`);
+  const mode =
+    process.env.CONNECTOR_TEST_MODE === "mock"
+      ? "MOCK SANDBOX"
+      : "FLY SPRITES GATEWAY";
+  const repoRoot = path.resolve(import.meta.dir, "../../..");
+  const hasWebDist = fs.existsSync(path.join(repoRoot, "apps/web/dist/index.html"));
+
+  console.log("");
+  console.log(`  Darwin OS Core (${mode})`);
+  console.log(`  Mission Control : ${handle.url}`);
+  console.log(`  Connector Proxy : ${handle.proxyUrl}`);
+  if (!hasWebDist) {
+    console.log("  Notice          : apps/web/dist missing — run `bun run build` for Mission Control UI.");
+  }
+  console.log("");
 }

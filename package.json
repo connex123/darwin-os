@@ -7,10 +7,17 @@
     "apps/*"
   ],
   "scripts": {
-    "typecheck": "bun run --filter '*' typecheck",
-    "test": "bun test",
+    "dev": "bun run packages/core/src/server.ts",
+    "dev:mock": "bun run scripts/dev-mock.ts",
+    "dev:web": "bun run --filter '@darwin/web' dev",
     "build": "bun run --filter '@darwin/web' build",
-    "dev": "bun run packages/core/src/server.ts"
+    "start": "bun run build && bun run dev",
+    "typecheck": "bun run --filter '*' typecheck",
+    "test": "bun run scripts/run-tests.ts",
+    "seed": "bun run scripts/seed-demo.ts",
+    "audit": "bun run scripts/verify-zero-creds.ts",
+    "stress": "bun run scripts/stress-test.ts",
+    "check": "bun run typecheck && bun run test && bun run build"
   },
   "devDependencies": {
     "@types/bun": "latest",

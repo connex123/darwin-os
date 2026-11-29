@@ -54,8 +54,8 @@ async function runStressTest(): Promise<void> {
         "X-Darwin-Dry-Run": "true",
       },
       body: JSON.stringify({
-        owner: "connex123",
-        repo: "darwin-demo-app",
+        owner: process.env.DARWIN_DEMO_OWNER ?? "darwin-demo",
+        repo: process.env.DARWIN_DEMO_REPO ?? "darwin-demo-app",
         title: "Stress Test Dry Run",
         body: "Should not mutate GitHub",
       }),

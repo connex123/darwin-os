@@ -66,7 +66,7 @@ function buildMockConnections(): Map<string, GatewayConnection> {
       display_name: "GitHub (Mock)",
       gateway_base_url: "https://api.sprites.dev/v1/gateway/github/mock",
       scopes: ["repo", "read:org"],
-      username: "connex123",
+      username: process.env.DARWIN_DEMO_OWNER ?? "darwin-demo",
     },
     {
       id: "mock-box",
