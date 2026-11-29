@@ -158,8 +158,12 @@ export async function listIssues(input: {
 }): Promise<GitHubIssue[]> {
   const state = input.state ?? "open";
   if (isMockMode()) {
-    if (state === "all") return [...mockIssues];
-    return mockIssues.filter((issue) => issue.state === state);
+    const filtered =
+      state === "all" ? mockIssues : mockIssues.filter((issue) => issue.state === state);
+    return filtered.map((issue) => ({
+      ...issue,
+      html_url: `https://github.com/${input.owner}/${input.repo}/issues/${issue.number}`,
+    }));
   }
   const res = await gatewayFetch(
     "github",
@@ -176,8 +180,12 @@ export async function listPullRequests(input: {
 }): Promise<GitHubPullRequest[]> {
   const state = input.state ?? "open";
   if (isMockMode()) {
-    if (state === "all") return [...mockPRs];
-    return mockPRs.filter((pr) => pr.state === state);
+    const filtered =
+      state === "all" ? mockPRs : mockPRs.filter((pr) => pr.state === state);
+    return filtered.map((pr) => ({
+      ...pr,
+      html_url: `https://github.com/${input.owner}/${input.repo}/pull/${pr.number}`,
+    }));
   }
   const res = await gatewayFetch(
     "github",

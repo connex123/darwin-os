@@ -392,7 +392,7 @@ export function WorkspaceView({
             type="text"
             value={followUpPrompt}
             onChange={(e) => setFollowUpPrompt(e.target.value)}
-            placeholder="Run follow-up query or synthesize another capability..."
+            placeholder="Filter results, switch repo (e.g. oven-sh/bun), or synthesize another capability..."
             className="flex-1 px-2 py-1 bg-transparent text-xs text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none"
           />
 

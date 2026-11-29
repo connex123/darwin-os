@@ -43,22 +43,37 @@ MANIFEST RULES (manifest.json):
     "name": "Human Readable Name",
     "description": "10-500 chars clear semantic summary for vector recall",
     "version": "1.0.0",
-    "requiredConnectors": ["github", "box"],
-    "inputSchema": { "type": "object", "properties": { "priority": { "type": "string" } } },
-    "hasUI": true,
-    "mutatesExternalState": false,
-    "createdAt": "${new Date().toISOString()}",
-    "usageCount": 0
-  }
+      "requiredConnectors": ["github", "box"],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": { "type": "string", "description": "Optional GitHub repo owner (overrides default)" },
+          "repo": { "type": "string", "description": "Optional GitHub repo name (overrides default)" },
+          "repository": { "type": "string", "description": "Optional owner/repo slug" },
+          "priority": { "type": "string", "description": "Optional priority filter (high, medium, low, all)" }
+        }
+      },
+      "hasUI": true,
+      "mutatesExternalState": false,
+      "createdAt": "${new Date().toISOString()}",
+      "usageCount": 0
+    }
 - Valid requiredConnectors values: "github", "box", "pinecone", "ollama", "anthropic", "typesafe", "apify".
+- Whenever the skill uses the \`github\` connector, ALWAYS declare optional \`"owner"\`, \`"repo"\`, and \`"repository"\` string properties in \`inputSchema\` so Darwin can reuse the skill across ANY public GitHub repository.
 
-CODE RULES (index.ts — keep concise, <= 110 lines):
+CODE RULES (index.ts — keep concise, <= 120 lines):
 1. ZERO import statements (use native global \`fetch\` and \`process.env\`). Never import npm packages, "@darwin/*", "fs", "child_process", "net", "dgram", or "Bun.spawn"/"Bun.write".
 2. Must export: export async function run(input: unknown): Promise<{ summary: string; data: unknown }>
 3. Strict TypeScript is enforced ("strict": true, "noUncheckedIndexedAccess": true). Always guard indexed array elements and optional fields.
 4. ALL external API calls MUST go via POST \`\${process.env.DARWIN_GATEWAY_URL ?? "http://127.0.0.1:3001"}/connector/\${service}/\${action}\` with JSON body and headers \`"Content-Type": "application/json"\`, \`"X-Darwin-Run-Id": process.env.DARWIN_RUN_ID ?? ""\`, \`"X-Darwin-Dry-Run": process.env.DARWIN_DRY_RUN ?? "false"\`. Your fetch helper MUST check \`if (!res.ok) throw new Error(...)\` before parsing \`{ ok: true, data }\`. Never call api.github.com, api.box.com, or api.sprites.dev directly!
 5. Gateway responses have shape: { ok: true, data: <T> }. Supported actions & data shapes:
-   - github / listRepos: { limit?: number } -> Array<{ name: string; full_name: string; owner: { login: string } }> (prefer repo named "darwin-demo-app" or first repo)
+   - TARGET REPO RESOLUTION FOR GITHUB SKILLS: Always resolve \`{ owner, repo }\` in this exact priority order:
+     (1) \`input.owner\` + \`input.repo\` when both non-empty strings,
+     (2) \`input.repository\` split on \`"/"\` into \`[owner, repo]\`,
+     (3) any explicit \`owner/repo\` named in the user prompt as the default fallback,
+     (4) only if none was supplied, call \`github/listRepos\` and pick \`darwin-demo-app\` or the first repo.
+     Note: \`github/listIssues\`, \`github/listPullRequests\`, and \`github/getFileContent\` work directly on ANY public GitHub repository via the local zero-secret gateway.
+   - github / listRepos: { limit?: number } -> Array<{ name: string; full_name: string; owner: { login: string } }>
    - github / listIssues: { owner: string; repo: string; state?: "open"|"closed"|"all" } -> Array<{ number: number; title: string; body: string|null; state: string; html_url: string; labels: Array<{ name: string }> }>
    - github / listPullRequests: { owner: string; repo: string; state?: "open"|"closed"|"all" } -> Array<{ number: number; title: string; body: string|null; state: string; html_url: string }>
    - github / getFileContent: { owner: string; repo: string; path: string } -> { path: string; content: string; sha: string }
@@ -66,8 +81,10 @@ CODE RULES (index.ts — keep concise, <= 110 lines):
    - box / searchFiles: { query: string; limit?: number } -> Array<{ id: string; name: string; type: "file"|"folder" }> (optional fallback only; always filter entry.type === "file")
    - box / readFileText: { fileId: string } -> { fileId: string; name: string; content: string }
    - ollama / generate: { prompt: string; system?: string; jsonMode?: boolean } -> { text: string; modelUsed: string }
-6. For semantic comparison, contradiction, or drift detection across Box specs and GitHub issues, make ONE single batched \`ollama/generate\` call (\`jsonMode: true\`) sending all collected spec snippets (up to 500 chars each) + open issues (number, title, body, labels) and requesting JSON \`{ "items": Array<{ "specName": string, "issueNumber": number, "issueTitle": string, "issueUrl": string, "priority": "high" | "medium" | "low", "reason": string }> }\` detecting contradictions/deprecations (with a deterministic keyword fallback if JSON parsing fails — NEVER call \`ollama/generate\` inside a loop and NEVER rely solely on raw word-overlap percentage). Then filter \`items\` by \`input.priority\` (\`"high" | "medium" | "low" | "all"\`).
-7. Return \`{ summary, data: { repo, specsChecked, issuesScanned, filterPriority, items, aiSummary } }\` and support optional filtering on \`input\` so follow-up prompts reuse this skill cleanly.
+6. ANALYSIS & CONNECTORS:
+   - If the request is GitHub-only (triage, issue/PR radar, release readiness without mentioning Box), do NOT require \`box\` calls — inspect live open issues and/or pull requests on the resolved \`owner/repo\` directly.
+   - For semantic analysis, triage, PR readiness, or Box-vs-GitHub spec drift comparison, make at most ONE single batched \`ollama/generate\` call (\`jsonMode: true\`) sending truncated item snippets (up to 400 chars each, cap 25 items) and requesting JSON \`{ "aiSummary": string, "items": Array<{ "specName": string, "issueNumber": number, "issueTitle": string, "issueUrl": string, "priority": "high" | "medium" | "low", "reason": string }> }\`, ALWAYS wrapping it in a \`try/catch\` with a deterministic keyword/label fallback so the skill succeeds reliably even if JSON parsing fails or Ollama falls back. Never call \`ollama/generate\` inside a loop. Filter \`items\` by \`input.priority\` (\`"high" | "medium" | "low" | "all"\`).
+7. Return \`{ summary, data: { owner, repo: "\${owner}/\${repo}", repoName: repo, issuesScanned, prsScanned, filterPriority, severityBreakdown: { high, medium, low }, items, aiSummary, ...(specsChecked > 0 ? { specsChecked } : {}) } }\` and support optional filtering/repo override on \`input\` so follow-up prompts reuse this skill cleanly.
 
 TEST RULES (index.test.ts — keep concise, <= 45 lines):
 1. Line 1 MUST be literally: import { afterEach, describe, expect, test } from "bun:test";
@@ -170,16 +187,16 @@ DESIGN, INTERACTION & SECURITY RULES:
 1. Include Plus Jakarta Sans + IBM Plex Mono Google Fonts and Tailwind CSS CDN (<script src="https://cdn.tailwindcss.com"></script>).
 2. Render an airy, whisper-quiet frosted-glass daylight interface (\`background: #F4F7FB\` with subtle translucent radial mist, frosted white panels \`rgba(255,255,255,0.72)\` + \`backdrop-filter: blur(20px)\`, white specular rim \`1px solid rgba(255,255,255,0.85)\`, hairline dividers \`rgba(17,24,39,0.07)\`, crisp ink \`#11141B\`, muted slate \`#768091\`, and restrained steel-blue accent \`#1F3D6B\`). Zero dark mode, zero thick left accent stripes, zero neon shadows, zero emojis in buttons.
 3. Read data EXCLUSIVELY from \`window.DARWIN_DATA\` (never fetch external APIs or \`./last-output.json\`). Guard empty arrays or missing properties cleanly.
-4. Render a single unified translucent 3-column KPI strip divided by hairlines + compact severity breakdown bar, tactile filter pills (All, High, Medium, Low) + search input, concise AI executive brief card, and high-craft frosted item cards.
-5. BIDIRECTIONAL ACTION BRIDGE: On actionable cards, include a clean steel-blue pill button labeled \`Propose Fix Issue\` (no emoji!) that calls:
+4. Show the target repository slug from \`window.DARWIN_DATA.repo\` (when present) in the header, render a single unified translucent 3-column KPI strip divided by hairlines (\`Issues\`, \`Open PRs\`, \`High Priority\` or \`Specs\`, \`Issues\`, \`High Drift\` matching \`window.DARWIN_DATA\`) + compact severity breakdown bar, tactile filter pills (All, High, Medium, Low) + search input, concise AI executive brief card, and high-craft frosted item cards.
+5. BIDIRECTIONAL ACTION BRIDGE: On actionable cards, include a clean steel-blue pill button labeled \`Propose Fix Issue\` (no emoji!) that resolves \`owner\` / \`repo\` dynamically from \`window.DARWIN_DATA\` (e.g. \`const [dOwner, dRepo] = String((window.DARWIN_DATA && window.DARWIN_DATA.repo) || "").split("/"); const targetOwner = (window.DARWIN_DATA && window.DARWIN_DATA.owner) || dOwner || "connex123"; const targetRepo = dRepo || (window.DARWIN_DATA && window.DARWIN_DATA.repoName) || "darwin-demo-app";\`) and calls:
    window.parent.postMessage({
      type: "DARWIN_PROPOSE_ACTION",
-     title: "Resolve drift: " + item.issueTitle,
-     rationale: item.reason,
+     title: "Resolve: " + (item.issueTitle || item.title || "Finding"),
+     rationale: item.reason || "Proposed remediation",
      skillId: "${manifest.id}",
      service: "github",
      action: "createIssue",
-     payload: { owner: "connex123", repo: "darwin-demo-app", title: "[Spec Drift] " + item.specName + " vs #" + item.issueNumber, body: item.reason, labels: ["spec-drift"] }
+     payload: { owner: targetOwner, repo: targetRepo, title: "[Darwin Action] " + (item.specName || "Audit") + " — #" + (item.issueNumber || ""), body: item.reason || "", labels: ["darwin-action"] }
    }, "*");
    When clicked, update that button's text to \`Queued for Approval\` and disable it.`;
 }

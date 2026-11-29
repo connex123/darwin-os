@@ -17,6 +17,7 @@ import {
 import type { EventBus } from "./bus";
 import type { DarwinDB } from "./db";
 import { synthesizeSkill } from "./genesis";
+import { parseTargetRepo, supportsRepoTarget } from "./repo-target";
 import { executeSkill } from "./sandbox";
 
 export interface RouterDeps {
@@ -69,6 +70,7 @@ async function extractTypedArgs(
   db: DarwinDB,
   bus: EventBus,
 ): Promise<Record<string, unknown>> {
+  const targetRepo = parseTargetRepo(prompt);
   const extractPrompt = [
     `Extract JSON arguments matching inputSchema for this user request.`,
     `Return ONLY valid JSON object (no markdown fences).`,
@@ -78,6 +80,7 @@ async function extractTypedArgs(
   ].join("\n");
 
   const started = Date.now();
+  let extracted: Record<string, unknown> = {};
   try {
     const res = await llm.callOllama({
       prompt: extractPrompt,
@@ -96,12 +99,22 @@ async function extractTypedArgs(
     );
     const match = res.text.match(/\{[\s\S]*\}/);
     const parsed = JSON.parse(match ? match[0] : res.text) as unknown;
-    return typeof parsed === "object" && parsed !== null
-      ? (parsed as Record<string, unknown>)
-      : {};
+    if (typeof parsed === "object" && parsed !== null) {
+      extracted = parsed as Record<string, unknown>;
+    }
   } catch {
-    return {};
+    extracted = {};
   }
+
+  if (targetRepo) {
+    return {
+      ...extracted,
+      owner: targetRepo.owner,
+      repo: targetRepo.repo,
+      repository: targetRepo.repository,
+    };
+  }
+  return extracted;
 }
 
 async function recordEpisode(
@@ -169,16 +182,21 @@ export async function handlePrompt(
     );
   }
 
+  const targetRepo = parseTargetRepo(req.prompt);
+
   const candidateManifests = new Map<string, { manifest: SkillManifest; score: number }>();
   for (const match of matches) {
     const manifest = deps.db.getSkill(match.id);
     if (manifest) {
+      if (targetRepo && !supportsRepoTarget(manifest)) {
+        continue;
+      }
       candidateManifests.set(manifest.id, { manifest, score: match.score });
     }
   }
   if (req.activeSkillId && !candidateManifests.has(req.activeSkillId)) {
     const active = deps.db.getSkill(req.activeSkillId);
-    if (active) {
+    if (active && (!targetRepo || supportsRepoTarget(active))) {
       candidateManifests.set(active.id, { manifest: active, score: 0.75 });
     }
   }

@@ -17,6 +17,7 @@
 
 ### Key Capabilities
 
+- **Works Live on Any Public GitHub Repo (`owner/repo`):** Open the live app, enter any public repository (`superfly/flyctl`, `oven-sh/bun`, or your own repo) in the **Target Repo** bar, and click a Quick Blueprint—Darwin either recalls an existing parameterized skill or synthesizes a bespoke TypeScript tool + light frosted-glass micro-app wired directly to that repository via the zero-secret Fly Sprites GitHub Connector.
 - **Daylight Frosted-Glass Spatial OS (`apps/web/`):** Clean light-mode dock navigation across **Home**, **Panels** Studio, **Topology** Graph, and **Briefing** (Night Shift), plus a `⌘K / Ctrl+K` **Command Palette**, bottom **Handoff** telemetry HUD, **0 Secrets** live VM audit drawer, and **Snapshots** Time Machine drawer.
 - **Autonomous Skill Genesis & Self-Evolution (`packages/core/`):** On a Pinecone cache miss, Darwin generates a typed TypeScript tool (`index.ts`), unit test suite (`index.test.ts`), and bespoke frosted-glass micro-app (`ui.html`), verifies strict types and tests in a stripped-env sandbox, stores them in SQLite + `/workspace/skills/`, and upgrades existing skills in place via `/api/skills/:id/evolve` with pre-evolution checkpoints.
 - **Zero-Credential Policy Proxy (`127.0.0.1:3001`):** Sandbox skills have zero network credentials and cannot read upstream keys. All external calls route through Darwin's local Zod-validating proxy to the Fly control-plane gateway (`https://api.sprites.dev/v1/gateway`), honoring `X-Darwin-Dry-Run: true` before any mutating write executes.

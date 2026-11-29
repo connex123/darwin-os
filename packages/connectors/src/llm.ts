@@ -95,6 +95,18 @@ function buildMockCoreSkillXml(version = "1.0.0"): string {
     inputSchema: {
       type: "object",
       properties: {
+        owner: {
+          type: "string",
+          description: "Optional GitHub repository owner",
+        },
+        repo: {
+          type: "string",
+          description: "Optional GitHub repository name",
+        },
+        repository: {
+          type: "string",
+          description: "Optional owner/repo slug",
+        },
         priority: {
           type: "string",
           description: "Filter drift items by priority (high, medium, low, all)",
@@ -148,8 +160,20 @@ async function callConnector<T>(service: string, action: string, payload: unknow
 
 export async function run(input: unknown): Promise<{ summary: string; data: unknown }> {
   const parsedInput =
-    typeof input === "object" && input !== null ? (input as { priority?: string }) : {};
+    typeof input === "object" && input !== null
+      ? (input as { owner?: string; repo?: string; repository?: string; priority?: string })
+      : {};
   const filterPriority = (parsedInput.priority ?? "all").toLowerCase();
+
+  let explicitOwner = typeof parsedInput.owner === "string" ? parsedInput.owner.trim() : "";
+  let explicitRepo = typeof parsedInput.repo === "string" ? parsedInput.repo.trim() : "";
+  if ((!explicitOwner || !explicitRepo) && typeof parsedInput.repository === "string") {
+    const [o, r] = parsedInput.repository.split("/");
+    if (o && r) {
+      explicitOwner = o.trim();
+      explicitRepo = r.trim();
+    }
+  }
 
   const rootItems = await callConnector<GatewayBoxEntry[]>("box", "listFolder", { folderId: "0" });
   const specsFolder = rootItems.find((e) => e.type === "folder");
@@ -166,19 +190,25 @@ export async function run(input: unknown): Promise<{ summary: string; data: unkn
     specs.push({ name: doc.name, content: doc.content });
   }
 
-  const repos = await callConnector<Array<{ name: string; owner: { login: string } }>>(
-    "github",
-    "listRepos",
-    { limit: 5 },
-  );
-  const targetRepo = repos.find((r) => r.name === "darwin-demo-app") ?? repos[0];
-  if (!targetRepo) {
-    return { summary: "No GitHub repositories found.", data: { items: [], total: 0 } };
+  let targetOwner = explicitOwner;
+  let targetRepoName = explicitRepo;
+  if (!targetOwner || !targetRepoName) {
+    const repos = await callConnector<Array<{ name: string; owner: { login: string } }>>(
+      "github",
+      "listRepos",
+      { limit: 5 },
+    );
+    const chosen = repos.find((r) => r.name === "darwin-demo-app") ?? repos[0];
+    if (!chosen) {
+      return { summary: "No GitHub repositories found.", data: { items: [], total: 0 } };
+    }
+    targetOwner = chosen.owner.login;
+    targetRepoName = chosen.name;
   }
 
   const issues = await callConnector<GatewayGitHubIssue[]>("github", "listIssues", {
-    owner: targetRepo.owner.login,
-    repo: targetRepo.name,
+    owner: targetOwner,
+    repo: targetRepoName,
     state: "open",
   });
 
@@ -207,11 +237,14 @@ export async function run(input: unknown): Promise<{ summary: string; data: unkn
       : allItems;
 
   return {
-    summary: \`Found \${filtered.length} spec drift item(s) (filter=\${filterPriority}).\`,
+    summary: \`Found \${filtered.length} spec drift item(s) for \${targetOwner}/\${targetRepoName} (filter=\${filterPriority}).\`,
     data: {
       filterPriority,
-      repo: \`\${targetRepo.owner.login}/\${targetRepo.name}\`,
+      owner: targetOwner,
+      repo: \`\${targetOwner}/\${targetRepoName}\`,
+      repoName: targetRepoName,
       specsChecked: specs.length,
+      issuesScanned: issues.length,
       items: filtered,
     },
   };

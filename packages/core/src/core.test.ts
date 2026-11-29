@@ -14,6 +14,7 @@ import {
   type SkillExecutionResult,
   type SkillSourceResponse,
 } from "@darwin/shared";
+import { parseTargetRepo, supportsRepoTarget } from "./repo-target";
 import { executeSkill, staticSafetyCheck } from "./sandbox";
 import { createDarwinServer, type DarwinServerHandle } from "./server";
 
@@ -147,7 +148,62 @@ describe("@darwin/core cognitive runtime, sandbox, genesis, and nightshift", () 
     expect(followBody.modelUsed).toBe("ollama");
     expect(followBody.skillId).toBe("box-github-drift");
     expect(followBody.summary).toContain("filter=high");
+
+    // 5. External public repo target routing (superfly/flyctl) -> reuses repo-parameterized skill cleanly
+    const repoRes = await fetch(`${handle.url}/api/prompt`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        prompt:
+          "Cross-reference my specs in Box against open GitHub issues for superfly/flyctl",
+      }),
+    });
+    expect(repoRes.status).toBe(200);
+    const repoBody = (await repoRes.json()) as SkillExecutionResult;
+    expect(repoBody.success).toBe(true);
+    expect(repoBody.cacheHit).toBe(true);
+    expect(repoBody.skillId).toBe("box-github-drift");
+    expect((repoBody.data as { repo?: string } | null)?.repo).toBe("superfly/flyctl");
   }, 30_000);
+
+  test("parseTargetRepo and supportsRepoTarget handle public repos without false positives", () => {
+    expect(parseTargetRepo("Inspect open issues for superfly/flyctl")).toEqual({
+      owner: "superfly",
+      repo: "flyctl",
+      repository: "superfly/flyctl",
+    });
+    expect(
+      parseTargetRepo("Audit https://github.com/oven-sh/bun.git pull requests"),
+    ).toEqual({
+      owner: "oven-sh",
+      repo: "bun",
+      repository: "oven-sh/bun",
+    });
+    expect(parseTargetRepo("Check vercel/next.js blockers")).toEqual({
+      owner: "vercel",
+      repo: "next.js",
+      repository: "vercel/next.js",
+    });
+    expect(parseTargetRepo("Polish UI/UX and CI/CD pipelines")).toBeNull();
+    expect(parseTargetRepo("Check /api/health and packages/core/src/router.ts")).toBeNull();
+
+    expect(
+      supportsRepoTarget({
+        inputSchema: {
+          type: "object",
+          properties: { owner: { type: "string" }, repo: { type: "string" } },
+        },
+      }),
+    ).toBe(true);
+    expect(
+      supportsRepoTarget({
+        inputSchema: {
+          type: "object",
+          properties: { priority: { type: "string" } },
+        },
+      }),
+    ).toBe(false);
+  });
 
   test("Night Shift dry-run -> 1-click approve -> security audit & bootstrap", async () => {
     const triggerRes = await fetch(`${handle.url}/api/nightshift/trigger`, {

@@ -16,6 +16,7 @@ import {
   buildUiPrompt,
   parseXmlFiles,
 } from "./prompts";
+import { parseTargetRepo } from "./repo-target";
 import {
   executeSkill,
   runSkillTests,
@@ -395,10 +396,15 @@ async function verifyRegisterAndRun(params: {
     ).catch(() => {});
   }
 
+  const parsedTarget = parseTargetRepo(params.instructionPrompt);
+  const initialInput: Record<string, unknown> = parsedTarget
+    ? { ...parsedTarget }
+    : {};
+
   // Execute live against real/mock connectors (with 1 runtime self-heal pass)
   let execution = await executeSkill(
     skillDir,
-    {},
+    initialInput,
     {
       runId: opts.runId,
       dryRun: opts.dryRun,
@@ -444,7 +450,7 @@ async function verifyRegisterAndRun(params: {
       opts.db.upsertSkill(manifest);
       execution = await executeSkill(
         skillDir,
-        {},
+        initialInput,
         {
           runId: opts.runId,
           dryRun: opts.dryRun,
@@ -476,7 +482,7 @@ async function verifyRegisterAndRun(params: {
       stage: "UI",
       attempt: 1,
       message:
-        "Synthesizing Hark-grade dark-mode interactive micro-app (ui.html)",
+        "Synthesizing frosted-glass daylight interactive micro-app (ui.html)",
       timestamp: new Date().toISOString(),
     });
 
@@ -489,7 +495,7 @@ async function verifyRegisterAndRun(params: {
       ),
       maxTokens: 6000,
       system:
-        "Generate clean, defensive Tailwind dark-mode HTML micro-apps reading window.DARWIN_DATA.",
+        "Generate clean, defensive Tailwind light frosted-glass daylight HTML micro-apps reading window.DARWIN_DATA. Never use dark mode.",
     });
     recordFrontierAudit(
       opts.db,

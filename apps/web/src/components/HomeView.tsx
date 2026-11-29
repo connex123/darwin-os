@@ -10,6 +10,7 @@ import {
   ArrowUp,
   ArrowUpRight,
   Check,
+  GitBranch,
   Layers,
   Moon,
   RefreshCw,
@@ -47,7 +48,9 @@ interface HomeViewProps {
 }
 
 interface ParsedPanelPreview {
+  repo?: string;
   specsChecked?: number;
+  prsScanned?: number;
   issuesScanned?: number;
   highCount?: number;
   items: Array<{
@@ -60,29 +63,65 @@ interface ParsedPanelPreview {
   aiSummary?: string;
 }
 
-const QUICK_BLUEPRINTS = [
-  {
-    id: "drift",
-    title: "Spec Drift Tracker",
-    category: "Box + GitHub",
-    prompt:
-      "Cross-reference my specs in Box against open GitHub issues, detect spec drift, and build an interactive drift tracker.",
-  },
-  {
-    id: "release",
-    title: "Release Readiness Board",
-    category: "Release Ops",
-    prompt:
-      "Audit open GitHub issues and Box roadmap specs to build a release readiness priority matrix.",
-  },
-  {
-    id: "triage",
-    title: "Repository Triage Pulse",
-    category: "Issue Intelligence",
-    prompt:
-      "Inspect open GitHub issues, categorize urgent blockers vs tech debt, and build an interactive triage dashboard.",
-  },
-] as const;
+const SUGGESTED_PUBLIC_REPOS = ["superfly/flyctl", "oven-sh/bun"] as const;
+
+function normalizeRepoSlug(raw: string): string {
+  return raw
+    .trim()
+    .replace(/^https?:\/\/(?:www\.)?github\.com\//i, "")
+    .replace(/\.git$/i, "")
+    .replace(/^\/+|\/+$/g, "")
+    .replace(/\s+/g, "");
+}
+
+function buildQuickBlueprints(targetRepo: string | null) {
+  if (targetRepo) {
+    return [
+      {
+        id: "triage",
+        title: "Live Repo Issue & PR Triage",
+        category: `GitHub Live · ${targetRepo}`,
+        prompt: `Inspect open GitHub issues and pull requests for ${targetRepo}, classify urgent bugs, reliability blockers, and stale PRs, and build an interactive triage dashboard with priority filters.`,
+      },
+      {
+        id: "release",
+        title: "Release Readiness & PR Radar",
+        category: `Release Ops · ${targetRepo}`,
+        prompt: `Audit open pull requests and high-priority issues in ${targetRepo} to build an interactive release readiness board with blocker severity and merge recommendations.`,
+      },
+      {
+        id: "drift",
+        title: "Spec Drift vs Repo Issues",
+        category: `Box + GitHub · ${targetRepo}`,
+        prompt: `Cross-reference my specs in Box against open GitHub issues in ${targetRepo}, detect architectural drift or gaps, and build an interactive drift tracker.`,
+      },
+    ];
+  }
+
+  return [
+    {
+      id: "drift",
+      title: "Spec Drift Tracker",
+      category: "Box + GitHub",
+      prompt:
+        "Cross-reference my specs in Box against open GitHub issues, detect spec drift, and build an interactive drift tracker.",
+    },
+    {
+      id: "release",
+      title: "Release Readiness Board",
+      category: "Release Ops",
+      prompt:
+        "Audit open GitHub issues and Box roadmap specs to build a release readiness priority matrix.",
+    },
+    {
+      id: "triage",
+      title: "Live Repo Triage & PR Radar",
+      category: "Any Public Repo",
+      prompt:
+        "Inspect open GitHub issues and pull requests for superfly/flyctl, classify urgent bugs, reliability blockers, and stale PRs, and build an interactive triage dashboard with priority filters.",
+    },
+  ];
+}
 
 function getGreeting(): string {
   const hour = new Date().getHours();
@@ -100,7 +139,7 @@ function parsePanelPreview(data: unknown): ParsedPanelPreview | null {
     if (!raw || typeof raw !== "object") continue;
     const item = raw as Record<string, unknown>;
     items.push({
-      specName: typeof item.specName === "string" ? item.specName : "Specification",
+      specName: typeof item.specName === "string" ? item.specName : "Finding",
       issueNumber: typeof item.issueNumber === "number" ? item.issueNumber : undefined,
       issueTitle:
         typeof item.issueTitle === "string"
@@ -119,7 +158,14 @@ function parsePanelPreview(data: unknown): ParsedPanelPreview | null {
       : null;
 
   return {
+    repo: typeof obj.repo === "string" && obj.repo.trim() ? obj.repo.trim() : undefined,
     specsChecked: typeof obj.specsChecked === "number" ? obj.specsChecked : undefined,
+    prsScanned:
+      typeof obj.prsScanned === "number"
+        ? obj.prsScanned
+        : typeof obj.pullRequestsScanned === "number"
+          ? obj.pullRequestsScanned
+          : undefined,
     issuesScanned: typeof obj.issuesScanned === "number" ? obj.issuesScanned : undefined,
     highCount:
       breakdown && typeof breakdown.high === "number"
@@ -156,11 +202,22 @@ export function HomeView({
   onOpenTimeMachine,
 }: HomeViewProps) {
   const [prompt, setPrompt] = useState("");
+  const [targetRepoInput, setTargetRepoInput] = useState("");
   const [forceGenesis, setForceGenesis] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [busyApprovalId, setBusyApprovalId] = useState<string | null>(null);
 
   const greeting = useMemo(() => getGreeting(), []);
+  const normalizedRepo = useMemo(
+    () => normalizeRepoSlug(targetRepoInput),
+    [targetRepoInput],
+  );
+  const hasValidTargetRepo =
+    /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/[A-Za-z0-9._-]+$/.test(normalizedRepo);
+  const quickBlueprints = useMemo(
+    () => buildQuickBlueprints(hasValidTargetRepo ? normalizedRepo : null),
+    [hasValidTargetRepo, normalizedRepo],
+  );
   const pendingApprovals = useMemo(
     () => approvals.filter((a) => a.status === "PENDING_APPROVAL"),
     [approvals],
@@ -200,10 +257,15 @@ export function HomeView({
     e?.preventDefault();
     const trimmed = prompt.trim();
     if (!trimmed || isRunning) return;
+    const effectivePrompt =
+      hasValidTargetRepo &&
+      !trimmed.toLowerCase().includes(normalizedRepo.toLowerCase())
+        ? `${trimmed} for ${normalizedRepo}`
+        : trimmed;
     setPrompt("");
-    await onSubmitPrompt(trimmed, {
+    await onSubmitPrompt(effectivePrompt, {
       forceGenesis,
-      useActiveContext: Boolean(activeSkill),
+      useActiveContext: Boolean(activeSkill) && !hasValidTargetRepo,
     });
   };
 
@@ -279,13 +341,17 @@ export function HomeView({
                 void handleSubmit();
               }
             }}
-            placeholder="Describe a capability to synthesize, inspect Box vs GitHub drift, or ask about an active panel..."
+            placeholder={
+              hasValidTargetRepo
+                ? `Analyze ${normalizedRepo}, synthesize a custom dashboard, or audit Box vs GitHub drift...`
+                : "Target any public GitHub repo (e.g. superfly/flyctl), inspect Box vs GitHub drift, or ask about a panel..."
+            }
             className="w-full resize-none bg-transparent text-[15px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none leading-relaxed"
           />
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2.5 mt-1 border-t border-[var(--border-hairline)]">
             <div className="flex items-center gap-2 flex-wrap">
-              {activeSkill && (
+              {activeSkill && !hasValidTargetRepo && (
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-[var(--accent-tint)] text-[var(--accent)]">
                   <span>{activeSkill.name}</span>
                   <button
@@ -297,6 +363,43 @@ export function HomeView({
                     <X className="h-3 w-3" />
                   </button>
                 </span>
+              )}
+
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/55 border border-white/80 text-[11px] focus-within:bg-white/85 transition">
+                <GitBranch className="h-3 w-3 text-[var(--accent)] shrink-0" />
+                <input
+                  type="text"
+                  value={targetRepoInput}
+                  onChange={(e) => setTargetRepoInput(e.target.value)}
+                  aria-label="Target GitHub repository"
+                  placeholder="owner/repo (any public repo)"
+                  className="w-[172px] sm:w-[196px] bg-transparent font-mono text-[11px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none"
+                />
+                {targetRepoInput ? (
+                  <button
+                    type="button"
+                    onClick={() => setTargetRepoInput("")}
+                    aria-label="Clear target repository"
+                    className="text-[var(--ink-muted)] hover:text-[var(--ink-primary)] cursor-pointer"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                ) : null}
+              </div>
+
+              {!targetRepoInput && (
+                <div className="hidden md:inline-flex items-center gap-1">
+                  {SUGGESTED_PUBLIC_REPOS.map((slug) => (
+                    <button
+                      key={slug}
+                      type="button"
+                      onClick={() => setTargetRepoInput(slug)}
+                      className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-white/40 hover:bg-white/75 text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] border border-white/70 transition cursor-pointer"
+                    >
+                      {slug}
+                    </button>
+                  ))}
+                </div>
               )}
 
               <button
@@ -347,13 +450,19 @@ export function HomeView({
               <div className="os-panel rounded-[24px] p-5 space-y-4">
                 {/* Clean Minimal Panel Header */}
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-baseline gap-2.5 min-w-0">
+                  <div className="flex flex-wrap items-baseline gap-2.5 min-w-0">
                     <h2 className="text-[17px] font-semibold tracking-[-0.015em] text-[var(--ink-primary)] truncate">
                       {featuredSkill.name}
                     </h2>
                     <span className="font-mono text-[11px] text-[var(--ink-muted)]">
                       v{featuredSkill.version}
                     </span>
+                    {featuredPreview?.repo && (
+                      <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/55 border border-white/80 font-mono text-[10px] text-[var(--ink-secondary)] truncate max-w-[190px]">
+                        <GitBranch className="h-2.5 w-2.5 text-[var(--accent)] shrink-0" />
+                        <span className="truncate">{featuredPreview.repo}</span>
+                      </span>
+                    )}
                     {featuredRun && (
                       <span className="hidden sm:inline font-mono text-[11px] text-[var(--ink-muted)] tabular-nums">
                         · {featuredRun.durationMs}ms
@@ -436,18 +545,33 @@ export function HomeView({
                 {/* Unified Translucent KPI Strip (1 clean glass strip divided by hairlines) */}
                 {featuredPreview &&
                   (featuredPreview.specsChecked !== undefined ||
+                    featuredPreview.prsScanned !== undefined ||
                     featuredPreview.issuesScanned !== undefined) && (
                     <div className="grid grid-cols-3 rounded-2xl bg-white/40 border border-white/70 divide-x divide-[var(--border-hairline)] overflow-hidden">
                       <UnifiedStat
-                        label="Specs"
-                        value={String(featuredPreview.specsChecked ?? "—")}
+                        label={
+                          featuredPreview.specsChecked !== undefined &&
+                          featuredPreview.specsChecked > 0
+                            ? "Specs"
+                            : featuredPreview.prsScanned !== undefined
+                              ? "Open PRs"
+                              : "Specs"
+                        }
+                        value={String(
+                          featuredPreview.specsChecked !== undefined &&
+                            featuredPreview.specsChecked > 0
+                            ? featuredPreview.specsChecked
+                            : (featuredPreview.prsScanned ??
+                                featuredPreview.specsChecked ??
+                                "—"),
+                        )}
                       />
                       <UnifiedStat
                         label="Issues"
                         value={String(featuredPreview.issuesScanned ?? "—")}
                       />
                       <UnifiedStat
-                        label="High Drift"
+                        label="High Priority"
                         value={String(
                           featuredPreview.highCount ?? featuredPreview.items.length,
                         )}
@@ -661,11 +785,18 @@ export function HomeView({
 
             {/* Quick Blueprints */}
             <div className="os-panel rounded-[24px] overflow-hidden">
-              <div className="px-5 py-3 border-b border-[var(--border-hairline)] text-[11px] font-mono uppercase tracking-[0.12em] text-[var(--ink-muted)]">
-                Quick Blueprints
+              <div className="px-5 py-3 border-b border-[var(--border-hairline)] flex items-center justify-between gap-2">
+                <span className="text-[11px] font-mono uppercase tracking-[0.12em] text-[var(--ink-muted)]">
+                  Quick Blueprints
+                </span>
+                {hasValidTargetRepo && (
+                  <span className="font-mono text-[10px] text-[var(--accent)] truncate">
+                    for {normalizedRepo}
+                  </span>
+                )}
               </div>
               <div className="divide-y divide-[var(--border-hairline)]">
-                {QUICK_BLUEPRINTS.map((bp) => (
+                {quickBlueprints.map((bp) => (
                   <button
                     key={bp.id}
                     type="button"
@@ -679,7 +810,7 @@ export function HomeView({
                       <div className="text-xs font-semibold text-[var(--ink-primary)]">
                         {bp.title}
                       </div>
-                      <div className="text-[11px] font-mono text-[var(--ink-muted)]">
+                      <div className="text-[11px] font-mono text-[var(--ink-muted)] truncate">
                         {bp.category}
                       </div>
                     </div>
